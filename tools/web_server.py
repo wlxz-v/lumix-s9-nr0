@@ -4,6 +4,7 @@ r"""web_server.py — 0% NR 本地 Web 激活器后端（严格绑定 127.0.0.1�
 
 纯 Python 3 标准库。浏览器只做 UI，真正的串口 dq/eq 补丁在本机 Python 进程内执行，
 因此无需 WebUSB/WebSerial、无驱动替换、无第三方依赖。提供：
+  GET  /api/ping                 健康检查（跨域/托管页面用来探测本机后端）
   GET  /api/selftest             离线 12 处补丁校验（需固件文件）
   GET  /api/ports                列出串口
   GET  /api/detect               扫描并识别 DC-S9 FW0210 串口
@@ -35,13 +36,31 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self._cors_headers()
         self.end_headers()
         self.wfile.write(body)
+
+    def _cors_headers(self):
+        # 允许 GitHub Pages(https) 等其它源跨域调用本机 127.0.0.1 后端
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        # Chrome Private Network Access：公网页面访问本机回环需显式允许
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         from urllib.parse import urlparse, parse_qs
         u = urlparse(self.path)
         q = parse_qs(u.query)
+        if u.path == "/api/ping":
+            self._json({"ok": True, "app": "nr0-web", "version": "1.0.1", "bind": "127.0.0.1"}); return
         if u.path == "/api/selftest":
             self._json(A.selftest()); return
         if u.path == "/api/ports":

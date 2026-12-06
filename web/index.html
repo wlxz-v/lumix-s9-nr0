@@ -32,12 +32,22 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
 .mono{font-family:ui-monospace,Consolas,monospace}
 .dim{color:var(--dim)}
 .note{color:var(--amber);font-size:12.5px}
+a{color:var(--blue)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>LUMIX DC-S9 · 0% NR / 0% 锐化 解锁器</h1>
   <p class="sub">100% 纯 RAM 单指令补丁 · 零 Flash/eMMC 写入 · 断电或卸载即恢复原厂 · 本页数据在本机 Python 进程内执行</p>
+
+  <div id="bkbar" class="card" style="display:none">
+    <div class="row">
+      <span id="bkdot" class="badge b-warn">检测后端…</span>
+      <span id="bktxt" class="dim"></span>
+      <button onclick="retryBackend()">重试连接</button>
+      <a id="bklink" style="display:none" href="http://127.0.0.1:8765/" target="_blank" rel="noopener">打开本地界面 →</a>
+    </div>
+  </div>
 
   <div class="card">
     <h2>① 环境与固件自检</h2>
@@ -90,12 +100,62 @@ var PROFILES = [
   ["r2y","0% 锐化 + 0% 2D 降噪"],
   ["nr3dmax","仅关 3D 时域降噪（alpha 顶到 0xFFFFFF）"]
 ];
+
+/* --- 后端寻址：本地托管用同源；GitHub Pages 托管时指向本机 127.0.0.1:8765 --- */
+var LOCAL_BASE = "http://127.0.0.1:8765";
+var IS_LOCAL = (location.protocol==="file:" || location.hostname==="127.0.0.1" || location.hostname==="localhost");
+var API = IS_LOCAL ? "" : LOCAL_BASE;
+var BACKEND = IS_LOCAL;
+
 function log(m){var el=document.getElementById("log");el.textContent += (m+"\n");el.scrollTop=el.scrollHeight;}
+
 function api(method,url,body){
   var opt={method:method,headers:{"Content-Type":"application/json"}};
   if(body) opt.body=JSON.stringify(body);
-  return fetch(url,opt).then(function(r){return r.json();});
+  var ctrl = (typeof AbortController!=="undefined") ? new AbortController() : null;
+  if(ctrl){ opt.signal = ctrl.signal; setTimeout(function(){ try{ctrl.abort();}catch(e){} }, 6000); }
+  return fetch(API+url,opt).then(function(r){
+    return r.text().then(function(t){
+      var j=null; try{ j=JSON.parse(t); }catch(e){ throw new Error("HTTP "+r.status+" 非 JSON 响应（后端确定在运行？）"); }
+      if(!r.ok && j && j.error===undefined){ j.error="HTTP "+r.status; j.ok=false; }
+      return j;
+    });
+  });
 }
+
+function guard(){
+  if(IS_LOCAL || BACKEND) return true;
+  log("后端未连接：本页是托管界面，扫描/打补丁需要本机后端。请先双击 启动网页激活器.bat（或运行 python tools/web_server.py），再点『重试连接』。");
+  return false;
+}
+
+function probeBackend(silent){
+  var bar=document.getElementById("bkbar");
+  if(IS_LOCAL){ BACKEND=true; bar.style.display="none"; return Promise.resolve(true); }
+  bar.style.display="";
+  document.getElementById("bklink").style.display="inline";
+  document.getElementById("bkdot").className="badge b-warn";
+  document.getElementById("bkdot").textContent="检测后端…";
+  return fetch(API+"/api/ping",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+    if(!(j && j.ok)) throw new Error("bad");
+    BACKEND=true;
+    document.getElementById("bkdot").className="badge b-ok";
+    document.getElementById("bkdot").textContent="本机后端已连接";
+    document.getElementById("bktxt").textContent="已连到 127.0.0.1:8765，可正常扫描串口与打补丁。";
+    if(!silent) log("后端已连接: "+(j.app||"nr0-web")+" "+(j.version||""));
+    return true;
+  }).catch(function(){
+    BACKEND=false;
+    document.getElementById("bkdot").className="badge b-bad";
+    document.getElementById("bkdot").textContent="本机后端未连接";
+    document.getElementById("bktxt").innerHTML="托管页面无法直接访问串口。请先在本机双击 <code>启动网页激活器.bat</code>（或运行 <code>python tools/web_server.py</code>），再点『重试连接』。";
+    if(!silent) log("后端探测失败：127.0.0.1:8765 未响应。请先启动本机激活器。");
+    return false;
+  });
+}
+
+function retryBackend(){ probeBackend(false).then(function(k){ if(k){ log("重新连接成功，开始扫描…"); scan(); } }); }
+
 function port(){return document.getElementById("ports").value;}
 function initProfiles(){
   var s=document.getElementById("profile");
@@ -118,7 +178,7 @@ function selftest(){
       }
     }
     else{el.innerHTML='<span class="badge b-bad">FAIL</span>';log("SELFTEST FAIL: "+(r.error||""));}
-  }).catch(function(e){log("selftest error: "+e);});
+  }).catch(function(e){document.getElementById("st").textContent="连接失败";log("selftest 请求失败: "+e.message+"（后端未连接？）");});
 }
 function fillPorts(ports){
   var s=document.getElementById("ports");s.innerHTML="";
@@ -126,22 +186,32 @@ function fillPorts(ports){
   for(var i=0;i<ports.length;i++){var o=document.createElement("option");o.value=ports[i].port;o.textContent=ports[i].port+"  "+ports[i].desc;s.appendChild(o);}
 }
 function scan(){
-  api("GET","/api/ports").then(function(r){fillPorts(r.ports||[]);log("发现串口: "+(r.ports||[]).map(function(p){return p.port;}).join(", "));});
+  if(!guard()) return;
+  api("GET","/api/ports").then(function(r){
+    fillPorts(r.ports||[]);
+    var names=(r.ports||[]).map(function(p){return p.port;});
+    log("发现串口: "+(names.length?names.join(", "):"（无）"));
+    if(!names.length) log("没有 COM 口：冷机请先进服务模式，或点『开启临时串口』。");
+  }).catch(function(e){log("扫描失败: "+e.message+"（后端未连接？先启动 启动网页激活器.bat）");});
 }
 function detect(){
+  if(!guard()) return;
   document.getElementById("conn").textContent="识别中...";
   api("GET","/api/detect").then(function(r){
     var el=document.getElementById("conn");
     if(r.ok){el.innerHTML='<span class="badge b-ok">已连接 '+r.port+'</span>';log("识别到 DC-S9: "+r.port+" "+r.info);scan();}
     else{el.innerHTML='<span class="badge b-bad">未找到</span>';log("未识别到 DC-S9 FW0210 串口");}
-  });
+  }).catch(function(e){document.getElementById("conn").textContent="识别失败";log("识别请求失败: "+e.message+"（后端未连接？）");});
 }
 function enableSerial(){
+  if(!guard()) return;
   api("POST","/api/enable_serial",{}).then(function(r){
     log("enable_serial: "+(r.message||r.error||JSON.stringify(r)));
-  });
+    if(r.ok) log("临时串口已开启，稍等 1-2 秒再点『扫描串口』。");
+  }).catch(function(e){log("enable_serial 失败: "+e.message+"（后端未连接？）");});
 }
 function status(){
+  if(!guard()) return;
   var p=port();if(!p){log("请先选择串口");return;}
   api("GET","/api/status?port="+encodeURIComponent(p)).then(function(r){
     if(!r.ok){log("status error: "+(r.error||""));return;}
@@ -151,26 +221,30 @@ function status(){
       tr.innerHTML="<td>"+x.name+"</td><td>"+x.group+"</td><td class=mono>"+x.va+"</td><td class=mono>"+x.cur+"</td><td><span class='badge "+cls+"'>"+x.state+"</span></td>";
       tb.appendChild(tr);}
     log("读取状态完成: "+r.patches.length+" 处");
-  });
+  }).catch(function(e){log("读取状态失败: "+e.message);});
 }
 function install(){
+  if(!guard()) return;
   var p=port();if(!p){log("请先选择串口");return;}
   var pf=document.getElementById("profile").value;
   log("安装 profile="+pf+" ...");
   api("POST","/api/install",{port:p,profile:pf}).then(function(r){
     if(r.ok){for(var i=0;i<r.log.length;i++)log("  "+r.log[i]);log("安装完成: "+r.applied+"/"+r.total);status();}
     else{log("安装失败: "+(r.error||""));}
-  });
+  }).catch(function(e){log("安装失败: "+e.message);});
 }
 function uninstall(){
+  if(!guard()) return;
   var p=port();if(!p){log("请先选择串口");return;}
   log("复原全部 ...");
   api("POST","/api/uninstall",{port:p,profile:"allmax"}).then(function(r){
     if(r.ok){for(var i=0;i<r.log.length;i++)log("  "+r.log[i]);log("已复原 "+r.restored+" 处");status();}
     else{log("复原失败: "+(r.error||""));}
-  });
+  }).catch(function(e){log("复原失败: "+e.message);});
 }
-initProfiles();scan();
+
+initProfiles();
+probeBackend(true).then(function(k){ if(k && IS_LOCAL) scan(); });
 </script>
 </body>
 </html>
