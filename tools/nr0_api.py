@@ -137,22 +137,29 @@ def uninstall(port, profile):
 
 
 def selftest():
-    """离线校验：12 处补丁的 orig qword 必须与固件文件逐字节吻合。"""
+    """离线校验：有固件则逐字节核对 12 处 orig qword；无固件则做补丁表静态校验。"""
     p06 = mp._find_partition06()
-    if not p06:
-        return {"ok": False, "error": "未找到分区06固件文件（设 P06_PATH 或按 firmware/README.md 解包）"}
-    with open(p06, "rb") as fh:
-        data = fh.read()
-    n = 0
-    for name, grp, qva, hi, orig, pat, oa, pa in M.PATCHES:
-        off = qva - M.P06_BASE
-        if off < 0 or off > len(data) - 8:
-            return {"ok": False, "error": "offset out of range @ %s" % name}
-        fw = struct.unpack_from("<Q", data, off)[0]
-        if fw != orig:
-            return {"ok": False, "error": "mismatch @ %s 0x%016X != 0x%016X" % (name, fw, orig)}
-        n += 1
-    return {"ok": True, "total": n, "file": os.path.basename(p06), "size": len(data)}
+    if p06:
+        with open(p06, "rb") as fh:
+            data = fh.read()
+        n = 0
+        for name, grp, qva, hi, orig, pat, oa, pa in M.PATCHES:
+            off = qva - M.P06_BASE
+            if off < 0 or off > len(data) - 8:
+                return {"ok": False, "firmware_found": True, "error": "offset out of range @ %s" % name}
+            fw = struct.unpack_from("<Q", data, off)[0]
+            if fw != orig:
+                return {"ok": False, "firmware_found": True, "error": "mismatch @ %s 0x%016X != 0x%016X" % (name, fw, orig)}
+            n += 1
+        return {"ok": True, "firmware_found": True, "static": False, "verified": n,
+                "total": len(M.PATCHES), "file": os.path.basename(p06), "size": len(data)}
+
+    ok, errors, _rows, disasm = M.verify_static(True)
+    if not ok:
+        return {"ok": False, "firmware_found": False, "error": "; ".join(errors[:3]) or "patch table invalid"}
+    return {"ok": True, "firmware_found": False, "static": True, "verified": 0,
+            "total": len(M.PATCHES), "disasm": disasm, "file": None, "size": 0,
+            "note": "未找到分区06固件文件：已完成补丁表/反汇编静态校验；把固件放入 firmware/ 或设 P06_PATH 可做固件字节校验。"}
 
 
 def enable_serial():

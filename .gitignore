@@ -1,7 +1,6 @@
 # 固件与大文件（自行下载解包，勿入库）
-firmware/*.bin
-firmware/*.BIN
-firmware/*.zip
+firmware/*
+!firmware/README.md
 *.bin
 !rawdata/*.txt
 # 构建/临时产物

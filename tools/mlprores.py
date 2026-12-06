@@ -38,21 +38,81 @@ _FW_DIR = os.path.join(_REPO_ROOT, "20_固件数据_FIRMWARE")
 _P06_NAME = "分区06_压缩主程序LZ4解压_compress_pr_unpacked.bin"
 
 
+P06_SIZE = 36127440
+
+
+def _fw_search_dirs():
+    """Ordered list of directories that may contain the unpacked P06 image."""
+    dirs = []
+
+    def add(d):
+        if d:
+            d = os.path.abspath(d)
+            if os.path.isdir(d) and d not in dirs:
+                dirs.append(d)
+
+    add(os.path.join(_REPO_ROOT, "firmware"))
+    add(_FW_DIR)
+    add(_REPO_ROOT)
+    add(os.path.join(_REPO_ROOT, "fw"))
+    add(os.getcwd())
+    try:
+        p = os.path.abspath(_REPO_ROOT)
+        for _ in range(4):
+            parent = os.path.dirname(p)
+            if not parent or parent == p:
+                break
+            add(os.path.join(parent, "20_固件数据_FIRMWARE"))
+            add(os.path.join(parent, "firmware"))
+            p = parent
+    except Exception:
+        pass
+    return dirs
+
+
+def _looks_like_p06(path):
+    try:
+        return os.path.getsize(path) == P06_SIZE
+    except OSError:
+        return False
+
+
 def _find_partition06():
-    """Return the path of the unpacked 06_compress_pr image, or None if absent."""
-    env = os.environ.get("P06_PATH")
-    if env and os.path.exists(env):
-        return env
-    cand = os.path.join(_FW_DIR, _P06_NAME)
-    if os.path.exists(cand):
-        return cand
-    legacy = os.path.join(_REPO_ROOT, "fw", "dec", "06_compress_pr.unpacked.bin")
-    if os.path.exists(legacy):
-        return legacy
-    if os.path.isdir(_FW_DIR):
-        for f in sorted(os.listdir(_FW_DIR)):
-            if "compress_pr" in f and f.endswith(".bin"):
-                return os.path.join(_FW_DIR, f)
+    """Locate the unpacked 06_compress_pr image, or return None.
+
+    Search order: env P06_PATH/P06_FILE/PART06_PATH -> repo firmware/ -> legacy
+    20_固件数据_FIRMWARE/ -> repo root -> cwd -> ancestor folders; matched first by
+    exact name, then by a 'compress_pr'/'分区06' filename pattern, then by any
+    *.bin whose size equals the known P06 image (36,127,440 B).
+    """
+    for env in ("P06_PATH", "P06_FILE", "PART06_PATH"):
+        v = os.environ.get(env)
+        if v and os.path.isfile(v):
+            return v
+    dirs = _fw_search_dirs()
+    for d in dirs:
+        cand = os.path.join(d, _P06_NAME)
+        if os.path.isfile(cand):
+            return cand
+    for d in dirs:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for f in names:
+            low = f.lower()
+            if low.endswith(".bin") and ("compress_pr" in low or "分区06" in f or "partition06" in low):
+                return os.path.join(d, f)
+    for d in dirs:
+        try:
+            names = sorted(os.listdir(d))
+        except OSError:
+            continue
+        for f in names:
+            if f.lower().endswith(".bin"):
+                full = os.path.join(d, f)
+                if _looks_like_p06(full):
+                    return full
     return None
 
 

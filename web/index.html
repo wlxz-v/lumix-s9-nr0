@@ -42,10 +42,10 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
   <div class="card">
     <h2>① 环境与固件自检</h2>
     <div class="row">
-      <button onclick="selftest()">离线自检（12 处补丁 vs 固件）</button>
+      <button onclick="selftest()">离线自检（补丁表 / 固件字节）</button>
       <span id="st" class="dim">未运行</span>
     </div>
-    <p class="dim" style="margin:10px 0 0">自检需分区06固件文件就位（firmware/README.md），仅校验原厂字节，不连相机。</p>
+    <p class="dim" style="margin:10px 0 0">有分区06固件则逐字节校验 12 处补丁；无固件则自动做补丁表+反汇编静态校验（见 firmware/README.md）。全程不连相机。</p>
   </div>
 
   <div class="card">
@@ -108,7 +108,15 @@ function selftest(){
   document.getElementById("st").textContent="运行中...";
   api("GET","/api/selftest").then(function(r){
     var el=document.getElementById("st");
-    if(r.ok){el.innerHTML='<span class="badge b-ok">PASS '+r.total+'/'+r.total+'</span> <span class="dim">'+r.file+' ('+r.size+'B)</span>';log("SELFTEST PASS "+r.total+"/"+r.total+" "+r.file);}
+    if(r.ok){
+      if(r.firmware_found){
+        el.innerHTML='<span class="badge b-ok">PASS '+r.verified+'/'+r.total+'</span> <span class="dim">'+r.file+' ('+r.size+'B)</span>';
+        log("SELFTEST PASS "+r.verified+"/"+r.total+" "+r.file);
+      }else{
+        el.innerHTML='<span class="badge b-ok">STATIC PASS</span> <span class="dim">固件未就位，仅静态校验</span>';
+        log("STATIC SELFTEST PASS: "+r.total+" 处补丁表"+(r.disasm?"/反汇编":"")+"一致。把固件放入 firmware/ 或设 P06_PATH 可做固件字节校验。");
+      }
+    }
     else{el.innerHTML='<span class="badge b-bad">FAIL</span>';log("SELFTEST FAIL: "+(r.error||""));}
   }).catch(function(e){log("selftest error: "+e);});
 }

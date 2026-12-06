@@ -32,7 +32,7 @@
 
 无串口时向导提供 `e` 选项：冷机服务模式下把 RAM word `9340` 置 1 开启临时串口（同样零 Flash 写）。
 
-离线自检（不连相机，仅比对固件字节）：
+离线自检（不连相机；有固件则逐字节比对，无固件则做补丁表静态校验）：
 
 ```
 "一键启动_NR0解锁向导.bat" --self-check
@@ -47,7 +47,7 @@
 ## 快速开始（命令行）
 
 ```bash
-# 1) 离线自检：12 处补丁 vs 原厂固件字节（需 firmware/README.md 的分区06文件）
+# 1) 离线自检：有固件则 12 处 vs 原厂字节；无固件则补丁表静态校验
 python tools/mlnr0.py selftest
 
 # 2) 相机串口在线查状态
@@ -87,7 +87,7 @@ python tools/quick_nr0.py --self-check                      # 离线自检
 - **日常真机激活**：Python 3.8+，**无需任何第三方库**（串口走 Windows `ctypes`，不依赖 pyserial；无 pyusb）。
 - **离线自检**：`capstone>=5.0.0`（仅 `selftest` 反汇编校验用）。
 - **附属分析工具** `tools/analyze_clip.py`（可选，做录像噪声对比）：需 `numpy`、`Pillow` 与系统 `ffmpeg/ffprobe`。
-- **固件对照文件**：见 `firmware/README.md`（自备、不入库；或用环境变量 `P06_PATH` 指定）。
+- **固件对照文件**：见 `firmware/README.md`（自备、不入库；工具会自动在 `firmware/`、仓库根、当前目录及上级目录查找，也可用 `P06_PATH` 指定）。
 - **相机**：DC-S9 FW 0210，服务模式控制台串口（HJ Shell，默认 115200 8N1）。
 
 ## 目录结构
@@ -117,7 +117,7 @@ lumix-s9-nr0/
 ## 故障排查 / FAQ
 
 - **找不到串口 / 未识别为 DC-S9**：确认相机固件 0210；进服务模式（关机后按住 **回放键 + AF-ON + 下方向键** 再拨电源开机）；先设临时串口再拔插 USB。
-- **selftest FAIL / 找不到分区06文件**：按 `firmware/README.md` 放好固件文件，或用 `P06_PATH` 指向；确认大小 36,127,440B、MD5 `048533a331de577fac2bbc2210198a17`。
+- **无固件时自检显示 STATIC PASS**：属正常——只做了补丁表静态校验；想要“12/12 逐字节”完整校验，按 `firmware/README.md` 放好固件或用 `P06_PATH` 指向（大小 36,127,440B、MD5 `048533a331de577fac2bbc2210198a17`）。
 - **装完画面像“冻结/静止”**：说明用了旧的 `nr3d`（alpha=0=全递归平均=冻结）方向；本工具默认不含该档，请用 `allmax` / `nr3dmax`。
 - **网页打不开**：确认 `启动网页激活器.bat` 窗口没有报错、端口 8765 未被占用（可改 `tools/web_server.py --port 其他端口`）。
 

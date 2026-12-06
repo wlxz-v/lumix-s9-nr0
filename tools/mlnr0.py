@@ -132,43 +132,103 @@ def _extract_insn(qword: int, hi_half: int) -> int:
     return (qword >> 32) & 0xFFFFFFFF if hi_half else (qword & 0xFFFFFFFF)
 
 
-def cmd_selftest(_args):
-    from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
-    md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
+def verify_static(use_disasm=True):
+    """Validate the PATCHES table without the firmware image.
 
-    p06_path = mp._find_partition06()
-    with open(p06_path, "rb") as fh:
-        p06 = fh.read()
-
+    Returns (ok, errors, rows, disasm_used). Checks 8-byte alignment, duplicate
+    qaddrs, neighbor-instruction preservation, and (when capstone is available)
+    that the orig/patch words disassemble to the documented mnemonics.
+    """
+    errors = []
+    rows = []
     seen_qaddrs = set()
+    md = None
+    if use_disasm:
+        try:
+            from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
+            md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
+            md.detail = False
+        except Exception:
+            md = None
+
     for name, grp, qva, hi, orig_q, pat_q, o_hint, p_hint in PATCHES:
-        assert (qva & 7) == 0, f"{name}: qaddr 0x{qva:x} not 8-byte aligned"
-        assert qva not in seen_qaddrs, f"{name}: duplicate qaddr 0x{qva:x}"
+        if (qva & 7) != 0:
+            errors.append(f"{name}: qaddr 0x{qva:x} not 8-byte aligned")
+        if qva in seen_qaddrs:
+            errors.append(f"{name}: duplicate qaddr 0x{qva:x}")
         seen_qaddrs.add(qva)
-
-        off = qva - P06_BASE
-        assert 0 <= off <= len(p06) - 8, f"{name}: offset 0x{off:x} out of range"
-        fw_q = struct.unpack_from("<Q", p06, off)[0]
-        assert fw_q == orig_q, f"{name}: P06 mismatch 0x{fw_q:016x} != 0x{orig_q:016x}"
-
-        # Ensure untouched 32-bit neighbor is preserved identically
+        if not (0 <= orig_q <= 0xFFFFFFFFFFFFFFFF) or not (0 <= pat_q <= 0xFFFFFFFFFFFFFFFF):
+            errors.append(f"{name}: qword out of 64-bit range")
+            continue
         other_o = _extract_insn(orig_q, 1 - hi)
         other_p = _extract_insn(pat_q, 1 - hi)
-        assert other_o == other_p, f"{name}: neighbor instruction modified!"
-
+        if other_o != other_p:
+            errors.append(f"{name}: neighbor instruction modified (0x{other_o:08x} -> 0x{other_p:08x})")
         site_va = qva + (4 if hi else 0)
         o_w = _extract_insn(orig_q, hi)
         p_w = _extract_insn(pat_q, hi)
-        o_ins = list(md.disasm(struct.pack("<I", o_w), site_va))
-        p_ins = list(md.disasm(struct.pack("<I", p_w), site_va))
-        assert len(o_ins) == 1 and len(p_ins) == 1, f"{name}: failed to disassemble"
-        o_txt = f"{o_ins[0].mnemonic} {o_ins[0].op_str}".strip()
-        p_txt = f"{p_ins[0].mnemonic} {p_ins[0].op_str}".strip()
-        assert o_txt == o_hint, f"{name}: orig asm {o_txt!r} != {o_hint!r}"
-        assert p_txt == p_hint, f"{name}: patch asm {p_txt!r} != {p_hint!r}"
-        print(f"  [OK] {name:20s} ({grp:5s}) @ 0x{site_va:x}: {o_txt:24s} -> {p_txt}")
+        o_txt = p_txt = "?"
+        if md is not None:
+            o_ins = list(md.disasm(struct.pack("<I", o_w), site_va))
+            p_ins = list(md.disasm(struct.pack("<I", p_w), site_va))
+            if len(o_ins) != 1 or len(p_ins) != 1:
+                errors.append(f"{name}: failed to disassemble")
+            else:
+                o_txt = f"{o_ins[0].mnemonic} {o_ins[0].op_str}".strip()
+                p_txt = f"{p_ins[0].mnemonic} {p_ins[0].op_str}".strip()
+                if o_txt != o_hint:
+                    errors.append(f"{name}: orig asm {o_txt!r} != {o_hint!r}")
+                if p_txt != p_hint:
+                    errors.append(f"{name}: patch asm {p_txt!r} != {p_hint!r}")
+        rows.append((name, grp, site_va, o_txt, p_txt))
+    return (len(errors) == 0), errors, rows, (md is not None)
 
-    print(f"SELFTEST PASS! ({len(PATCHES)}/{len(PATCHES)} patches verified against {os.path.basename(p06_path)})")
+
+def cmd_selftest(_args):
+    p06_path = mp._find_partition06()
+    if p06_path:
+        from capstone import Cs, CS_ARCH_ARM64, CS_MODE_ARM
+        md = Cs(CS_ARCH_ARM64, CS_MODE_ARM)
+        with open(p06_path, "rb") as fh:
+            p06 = fh.read()
+        seen_qaddrs = set()
+        for name, grp, qva, hi, orig_q, pat_q, o_hint, p_hint in PATCHES:
+            assert (qva & 7) == 0, f"{name}: qaddr 0x{qva:x} not 8-byte aligned"
+            assert qva not in seen_qaddrs, f"{name}: duplicate qaddr 0x{qva:x}"
+            seen_qaddrs.add(qva)
+            off = qva - P06_BASE
+            assert 0 <= off <= len(p06) - 8, f"{name}: offset 0x{off:x} out of range"
+            fw_q = struct.unpack_from("<Q", p06, off)[0]
+            assert fw_q == orig_q, f"{name}: P06 mismatch 0x{fw_q:016x} != 0x{orig_q:016x}"
+            other_o = _extract_insn(orig_q, 1 - hi)
+            other_p = _extract_insn(pat_q, 1 - hi)
+            assert other_o == other_p, f"{name}: neighbor instruction modified!"
+            site_va = qva + (4 if hi else 0)
+            o_w = _extract_insn(orig_q, hi)
+            p_w = _extract_insn(pat_q, hi)
+            o_ins = list(md.disasm(struct.pack("<I", o_w), site_va))
+            p_ins = list(md.disasm(struct.pack("<I", p_w), site_va))
+            assert len(o_ins) == 1 and len(p_ins) == 1, f"{name}: failed to disassemble"
+            o_txt = f"{o_ins[0].mnemonic} {o_ins[0].op_str}".strip()
+            p_txt = f"{p_ins[0].mnemonic} {p_ins[0].op_str}".strip()
+            assert o_txt == o_hint, f"{name}: orig asm {o_txt!r} != {o_hint!r}"
+            assert p_txt == p_hint, f"{name}: patch asm {p_txt!r} != {p_hint!r}"
+            print(f"  [OK] {name:20s} ({grp:5s}) @ 0x{site_va:x}: {o_txt:24s} -> {p_txt}")
+        print(f"SELFTEST PASS! ({len(PATCHES)}/{len(PATCHES)} patches verified against {os.path.basename(p06_path)})")
+        return 0
+
+    ok, errors, rows, disasm_used = verify_static(True)
+    for name, grp, site_va, o_txt, p_txt in rows:
+        print(f"  [OK] {name:20s} ({grp:5s}) @ 0x{site_va:x}: {o_txt:24s} -> {p_txt}")
+    if not ok:
+        for e in errors:
+            print("  [FAIL] " + e)
+        print(f"STATIC SELFTEST FAIL! ({len(errors)} issue(s) in patch table)")
+        return 1
+    tag = " + 反汇编" if disasm_used else ""
+    print(f"STATIC SELFTEST PASS! ({len(PATCHES)}/{len(PATCHES)} patches: 补丁表结构{tag}一致)")
+    print("  提示: 未找到分区06固件文件，已跳过固件原厂字节校验。")
+    print("       把该文件放入 firmware/ 目录（见 firmware/README.md），或设置环境变量 P06_PATH，即可做完整校验。")
     return 0
 
 

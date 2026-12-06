@@ -132,7 +132,13 @@ def interactive(port, profile):
 def selftest_cmd():
     r = A.selftest()
     if r.get("ok"):
-        print("SELFTEST PASS: %d/%d patches verified against %s (%d B)" % (r["total"], r["total"], r["file"], r["size"]))
+        if r.get("firmware_found"):
+            print("SELFTEST PASS: %d/%d patches verified against %s (%d B)" % (r["total"], r["total"], r["file"], r["size"]))
+        else:
+            tag = " + 反汇编" if r.get("disasm") else ""
+            print("STATIC SELFTEST PASS: %d 处补丁表结构%s一致" % (r["total"], tag))
+            print("  提示: 未找到分区06固件 → 已跳过固件字节校验。")
+            print("        把固件放入 firmware/ 目录或设置 P06_PATH 后可做完整校验（见 firmware/README.md）。")
         return 0
     print("SELFTEST FAIL: %s" % r.get("error"))
     return 1
