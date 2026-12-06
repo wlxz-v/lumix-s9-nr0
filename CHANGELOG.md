@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.2 — 2026-12-06
+
+- 网页连接诊断增强：WebSerial 置 DTR/RTS、错误翻译（端口占用/驱动独占/未选择/断线）、页面隐藏自动释放端口；Windows 环境提示 WebUSB 必 Access denied、桌面改用 WebSerial。
+- 新增 `tools/comdiag.py` 与 `一键诊断串口.bat`：列端口、尝试打开 115200 并校验 DC-S9/0210，失败时打印占用排查清单。
+- README 增补串口占用与 WebUSB/WebSerial 区分说明。
+
 ## v1.1.1 — 2026-12-06
 
 - 网页顶部与 README 首部新增加粗警示：照片模式不可用（旧版 3DNR alpha=0 会导致像素不全 + 完全过曝），拍照/切模式前须先全部复原。

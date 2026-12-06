@@ -114,6 +114,7 @@ lumix-s9-nr0/
 │  ├─ web_server.py             # 网页激活器后端 (stdlib, 127.0.0.1)
 │  ├─ mlprores.py               # 串口传输层 (dq/eq) + 服务模式
 │  ├─ mlconsole.py / mlram.py   # 串口控制台 / 内存读写调试
+│  ├─ comdiag.py                # 串口占用/身份一键诊断
 │  ├─ mlservice.py/mlusb.py/mlwindrv.py  # 服务模式 USB 设备（开临时串口用）
 │  ├─ mlbin.py                  # S9C1 载荷容器（mlprores 按需导入）
 │  └─ analyze_clip.py           # 可选：录像时域/空间噪声分析
@@ -132,6 +133,8 @@ lumix-s9-nr0/
 - **装完画面像“冻结/静止”**：说明用了旧的 `nr3d`（alpha=0=全递归平均=冻结）方向；本工具默认不含该档，请用 `allmax` / `nr3dmax`。
 - **网页打不开 / 点“扫描串口”没反应**：托管页（github.io）需要本机后端在跑。先双击 `启动网页激活器.bat` 或运行 `python tools/web_server.py`，再刷新/点“重试连接”；若后端窗口报错或端口 8765 被占用，可改 `tools/web_server.py --port 其他端口`（并把页面里 LOCAL_BASE 改成同一端口）。
 
+- **网页连接报 Access denied / Failed to open serial port**：两种含义不同。**WebUSB 在 Windows 必然 Access denied**——04DA:FFFE 由 usbser 驱动独占，WebUSB 无法 claim，这是预期；桌面请用 **WebSerial** 或本机后端，WebUSB 只用于 Android/Linux。**WebSerial 报 Failed to open serial port** 是 COM 口被独占：关闭串口助手/PuTTY/Arduino/本机后端，只留一个本页标签页，拔插相机再试。可双击 `一键诊断串口.bat`（或 `python tools/comdiag.py`）看端口能否打开及身份是否为 DC-S9/0210。
+- **同一 COM 口只能一个程序打开**：网页里点了“断开”之外的标签页仍可能持有端口；诊断前先关闭其它页面与程序。页面已加 `pagehide/beforeunload` 自动释放端口、DTR/RTS 置位，失败时会给出具体占用提示。
 - **拍照片像素不全 / 完全过曝**：用的是旧版 `nr3d`（alpha=0 时域冻结），照片路径会过曝/缺像素，恢复原厂即正常。改用 `allmax`/`nr3dmax`，**拍照前先点“全部复原为原厂”**；照片降噪按 `sharp` → `nr2d` 单组逐一验证。
 - **装好一会儿又变回原厂（3DNR 组）**：相机切换模式或进入照片流水线会重载 3DNR 驱动页，把补丁重置。用 `python tools/mlnr0.py watch --profile allmax --port COMx`，或网页勾选「守护模式」，每 3 秒自动补回。
 

@@ -61,7 +61,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         if u.path == "/api/ping":
-            self._json({"ok": True, "app": "nr0-web", "version": "1.0.2", "bind": "127.0.0.1"}); return
+            self._json({"ok": True, "app": "nr0-web", "version": "1.0.3", "bind": "127.0.0.1"}); return
         if u.path == "/api/selftest":
             self._json(A.selftest()); return
         if u.path == "/api/ports":

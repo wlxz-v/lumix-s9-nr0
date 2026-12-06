@@ -134,6 +134,7 @@ function envBanner(){
   var ua = navigator.userAgent;
   var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
   var isAndroid = /Android/.test(ua);
+  var isWin = /Windows/.test(ua);
   var el=q("env");
   if(isIOS){
     el.innerHTML='<div class="alert warn"><b>iOS / iPadOS 无法访问 USB 外设</b>（Apple WebKit 限制）。请改用 <b>Android Chrome/Edge（OTG）</b> 或 Windows / macOS / Linux 桌面 Chrome/Edge。</div>';
@@ -151,6 +152,7 @@ function envBanner(){
   if(hasSerial && hasUsb) msg="环境就绪：WebSerial + WebUSB 均可用（跨平台直连，无需本机程序）。";
   else if(hasSerial) msg="环境就绪：WebSerial 可用。";
   else msg="环境就绪：WebUSB 可用（Android 无 WebSerial，将自动使用内置 CDC-ACM 驱动）。";
+  if(isWin) msg += "<br><b>Windows 桌面请用 WebSerial</b>；WebUSB 在 Windows 会因 usbser 驱动独占 04DA:FFFE 返回 <span class='kbd'>Access denied</span>（预期行为，不是故障）。WebUSB 仅用于 Android / Linux。";
   el.innerHTML='<div class="alert ok">'+msg+(isAndroid?"<br>Android 提示：先打开系统「OTG 连接」，建议 USB3.0 OTG 转接 + 数据线。":"")+'</div>';
 }
 
@@ -161,17 +163,41 @@ function setConnected(on, label){
   q("connInfo").innerHTML = on ? ('已连接：'+label) : '未连接。请先切相机到串口/服务模式，再选择连接方式。';
 }
 
+/* ---------- 错误翻译 ---------- */
+function friendlyErr(e){
+  var n=(e&&e.name)||"", m=(e&&e.message)||String(e);
+  if(n==="NotFoundError") return "未选择串口/设备（或在选择框点了取消）。";
+  if(n==="SecurityError") return "安全限制："+m+"。请确认页面是 https:// 或 http://localhost，且未被浏览器策略拦截。";
+  if(n==="InvalidStateError") return "端口/设备已被打开。请先点“断开”，并关闭其它打开该串口的标签页或程序。";
+  if(n==="NetworkError") return "端口已断开或打不开（USB 松脱/相机退出服务模式/被其它程序独占）。";
+  if(/failed to open serial port|access denied|cannot open|拒绝访问|访问被拒绝/i.test(m))
+    return "串口打不开：最常见是 COM 口被其它程序独占（PuTTY、Arduino、串口助手、本机后端、或另一个打开了本页的标签页），或相机 USB 已断开。请关闭占用者、拔插相机后重试。原始信息："+m;
+  return m;
+}
+
 /* ---------- WebSerial ---------- */
 async function connectSerial(){
   if(!("serial" in navigator)) throw new Error("此浏览器不支持 WebSerial；Android 请改用 WebUSB CDC-ACM。");
-  var port = await navigator.serial.requestPort({ filters:[{ usbVendorId:0x04DA }] });
-  await port.open({ baudRate:115200, dataBits:8, stopBits:1, parity:"none", flowControl:"none" });
+  var port=null;
+  try{
+    if(navigator.serial.getPorts){
+      var known=await navigator.serial.getPorts();
+      if(known && known.length===1){ port=known[0]; log("复用唯一已授权串口","dim"); }
+    }
+    if(!port) port=await navigator.serial.requestPort({ filters:[{ usbVendorId:0x04DA }] });
+  }catch(e){ throw new Error("选择串口失败："+friendlyErr(e)); }
+  try{
+    if(port.readable || port.writable){ try{ await port.close(); }catch(e){} }
+    await port.open({ baudRate:115200, dataBits:8, stopBits:1, parity:"none", flowControl:"none", bufferSize:65536 });
+  }catch(e){ throw new Error("打开串口失败："+friendlyErr(e)); }
+  try{ if(port.setSignals) await port.setSignals({ dataTerminalReady:true, requestToSend:true }); }
+  catch(e){ log("设置 DTR/RTS 失败（多数相机可忽略）: "+e.message,"dim"); }
   T.serialPort=port; T.mode="serial"; T.rx=""; T.reading=true;
   T.serialWriter=port.writable.getWriter();
   serialPump(port);
   await sleep(300);
   setConnected(true,"WebSerial ("+ (port.getInfo? JSON.stringify(port.getInfo()):"COM") +")");
-  log("WebSerial 已打开 115200 8N1","ok");
+  log("WebSerial 已打开 115200 8N1（DTR/RTS=on）","ok");
 }
 async function serialPump(port){
   var reader=port.readable.getReader(); T.serialReader=reader; var dec=new TextDecoder();
@@ -187,8 +213,15 @@ async function serialWrite(text){
 /* ---------- WebUSB CDC-ACM ---------- */
 async function connectUsb(){
   if(!("usb" in navigator)) throw new Error("此浏览器不支持 WebUSB。");
-  var dev = await navigator.usb.requestDevice({ filters:[{vendorId:0x04DA,productId:0xFFFE},{classCode:2}] });
-  await dev.open();
+  var dev;
+  try{ dev = await navigator.usb.requestDevice({ filters:[{vendorId:0x04DA,productId:0xFFFE},{classCode:2}] }); }
+  catch(e){ throw new Error("选择 USB 设备失败："+friendlyErr(e)); }
+  try{ await dev.open(); }
+  catch(e){
+    throw new Error("打开 USB 设备失败："+(/access denied|拒绝访问|访问被拒绝/i.test(e.message)
+      ? "Windows/桌面系统里 04DA:FFFE 由 usbser 驱动独占，WebUSB 无法 claim，这是预期行为。桌面请改用 WebSerial；WebUSB 仅在 Android/Linux 上可用。原始信息："+e.message
+      : friendlyErr(e)));
+  }
   if(dev.configuration===null) await dev.selectConfiguration(1);
   var conf=dev.configuration, comm=null, data=null, inEp=null, outEp=null;
   for(var i=0;i<conf.interfaces.length;i++){
@@ -358,6 +391,15 @@ async function doStatus(){ try{ var rows = (T.mode==="local")? await localStatus
 async function doInstall(){ try{ var pf=q("profile").value; if(T.mode==="local") await localInstall(pf); else await directInstall(pf); await doStatus(); }catch(e){ log("安装失败: "+e.message,"err"); } }
 async function doUninstall(){ try{ var pf=q("profile").value; if(T.mode==="local") await localUninstall(pf); else await directUninstall(pf); await doStatus(); }catch(e){ log("复原失败: "+e.message,"err"); } }
 
+function releaseSilently(){
+  try{ T.reading=false; }catch(e){}
+  try{ if(T.serialWriter){ T.serialWriter.releaseLock(); T.serialWriter=null; } }catch(e){}
+  try{ if(T.serialPort){ T.serialPort.close(); T.serialPort=null; } }catch(e){}
+  try{ if(T.usbDev){ T.usbDev.close(); T.usbDev=null; } }catch(e){}
+}
+window.addEventListener("pagehide", releaseSilently);
+window.addEventListener("beforeunload", releaseSilently);
+
 function disconnectAll(){
   stopGuard();
   if(q("guard")) q("guard").checked=false;
@@ -375,7 +417,7 @@ async function choose(mode){
     else if(mode==="serial"){ await connectSerial(); await checkCamera(); }
     else if(mode==="usb"){ await connectUsb(); await checkCamera(); }
     await doStatus();
-  }catch(e){ log("连接失败: "+e.message,"err"); T.mode=null; setConnected(false); }
+  }catch(e){ log("连接失败: "+friendlyErr(e),"err"); T.mode=null; setConnected(false); }
 }
 
 function selfCheck(){
