@@ -1,4 +1,11 @@
 # Changelog
+## v1.1.0 — 2026-12-06
+
+- 网页激活器改为**在线跨平台**：同一页面内置 本机后端 / WebSerial / WebUSB CDC-ACM 三种连接方式，托管在 GitHub Pages 也能直接操作相机，无需本机 Python。
+- Android（无 WebSerial）走内置纯 JS WebUSB CDC-ACM 驱动（04DA:FFFE）；桌面 Chrome/Edge 走 WebSerial。
+- 页面自带补丁表与安装/复原引擎（preflight 原厂校验 + 回读），并保留守护模式与离线自检（补丁表结构校验）。
+- 仍兼容本机 `web_server.py` 后端（CORS/PNA、/api/ping）。
+
 ## v1.0.2 — 2026-12-06
 
 - 新增「守护模式」与 watch 命令：3DNR 组会被相机在切换模式/进入照片流水线时重载回原厂，守护每 3 秒检查并 POST /api/reapply 自动补回。

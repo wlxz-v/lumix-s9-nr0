@@ -38,13 +38,17 @@
 "一键启动_NR0解锁向导.bat" --self-check
 ```
 
-### 路径 B：本地网页激活器（浏览器界面）
+### 路径 B：网页激活器（本机 / 在线跨平台）
 
-双击 **`启动网页激活器.bat`**，浏览器打开 `http://127.0.0.1:8765/`。页面提供：离线自检、扫描/识别串口、开临时串口、读 12 处状态、选档安装、全部复原，全部在本机 Python 进程内执行，数据不出本机。
+双击 **`启动网页激活器.bat`** 打开本机页 `http://127.0.0.1:8765/`；也可以直接访问在线版 <https://wlxz-v.github.io/lumix-s9-nr0/>。同一份页面内置三种连接方式：
 
-后端严格绑定 `127.0.0.1`，纯 Python 标准库（`http.server`），无需 WebUSB / 驱动替换。
+- **本机后端**：页面跑在 `localhost/127.0.0.1` 时，自动检测 `/api/ping`，走本机 Python 串口后端（免驱动、免 WebUSB）。
+- **WebSerial**：桌面 Chrome / Edge（Windows / macOS / Linux / ChromeOS）在安全上下文下直接打开相机串口（115200 8N1）。
+- **WebUSB CDC-ACM**：Android Chrome/Edge（OTG）等没有 WebSerial 的环境，用内置纯 JS CDC-ACM 驱动直连相机（04DA:FFFE），无需装 App。
 
-> **托管版说明（GitHub Pages）**：<https://wlxz-v.github.io/lumix-s9-nr0/> 只是同一份 UI 的托管副本，用于预览/分享；它本身不能直接访问串口。请在本机运行 `启动网页激活器.bat`（或 `python tools/web_server.py`）启动 `127.0.0.1:8765` 后端，托管页会自动连到本机后端（页首显示“本机后端已连接/未连接”，未连接时可点“重试连接”）。也可直接打开 `http://127.0.0.1:8765/`（同源，无需跨域）。后端已启用 CORS 与 Private Network Access 响应头，允许 https 托管页跨域调用本机回环。
+在线版是**纯前端直连**：页面通过 WebSerial / WebUSB 直接向相机发 `dq/eq` 命令，无需本机 Python；所有数据只在浏览器与相机之间。必须满足：① 安全上下文（https 或 http://localhost，`file://` 不行）；② Chrome/Edge 89+；③ 相机已进服务/串口模式。iOS/iPadOS 受系统限制无法访问 USB 外设。
+
+本机后端仍严格绑定 `127.0.0.1`、纯标准库，并带 CORS/Private-Network 头，供 https 托管页跨域调用。
 
 ## 快速开始（命令行）
 

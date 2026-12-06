@@ -1,273 +1,415 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LUMIX DC-S9 · 0% NR / 0% 锐化 解锁器</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LUMIX DC-S9 (FW 0210) 0% NR 在线激活器 · 跨平台</title>
 <style>
-:root{--bg:#0f1216;--panel:#171c22;--line:#2a333c;--fg:#e6edf3;--dim:#8b98a5;--accent:#3fb950;--blue:#388bfd;--red:#f85149;--amber:#d29922}
+:root{--bg:#0e1014;--panel:#161a21;--panel2:#1c222b;--bd:#2a3240;--tx:#e8edf5;--mut:#93a0b4;--ac:#e53935;--ok:#2ecc71;--warn:#f39c12;--blue:#4ea1ff;--mono:ui-monospace,Consolas,Menlo,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif}
-.wrap{max-width:960px;margin:0 auto;padding:20px}
-h1{font-size:20px;margin:0 0 4px}
-.sub{color:var(--dim);margin:0 0 18px;font-size:13px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
-.card h2{font-size:14px;margin:0 0 10px;color:var(--blue);letter-spacing:.3px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-button{background:#21262d;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px}
-button:hover{border-color:#3d4752}
-button.primary{background:#1f6f3f;border-color:#2ea043}
-button.danger{background:#5a1d1d;border-color:#a03030}
-button:disabled{opacity:.5;cursor:not-allowed}
-select{background:#21262d;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
-.b-ok{color:var(--accent);border-color:#2ea04333}
-.b-bad{color:var(--red);border-color:#f8514933}
-.b-warn{color:var(--amber);border-color:#d2992233}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-weight:500}
-code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
-#log{background:#0b0e12;border:1px solid var(--line);border-radius:8px;padding:10px;height:200px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap}
-.mono{font-family:ui-monospace,Consolas,monospace}
-.dim{color:var(--dim)}
-.note{color:var(--amber);font-size:12.5px}
-a{color:var(--blue)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;line-height:1.55;padding:20px 14px 48px}
+.wrap{max-width:1000px;margin:0 auto}
+header{background:linear-gradient(135deg,#1a1f28,#12151c);border:1px solid var(--bd);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+h1{font-size:19px;margin:0 0 6px}
+.sub{color:var(--mut);font-size:13px;margin:0}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{background:var(--panel2);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:9px 14px;font-size:13px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--blue);background:#222a35}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.pri:hover{background:#c62828}
+button.ok{background:#1f6f43;border-color:#2ecc71}
+select{background:var(--panel2);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:9px 12px;font-size:13px}
+.dim{color:var(--mut);font-size:12.5px;margin-top:10px;word-break:break-all}
+.alert{border-radius:10px;padding:10px 13px;font-size:13px;margin:0 0 12px;border:1px solid}
+.alert.ok{border-color:#2ecc71;background:rgba(46,204,113,.1)}
+.alert.warn{border-color:#f39c12;background:rgba(243,156,18,.1)}
+.alert.err{border-color:#e53935;background:rgba(229,57,53,.1)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+th,td{padding:6px 8px;border-bottom:1px solid #232a36;text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+td.mono,code,.mono{font-family:var(--mono)}
+.badge{padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.b-stock{background:rgba(78,161,255,.16);color:#7cb8ff}
+.b-patch{background:rgba(46,204,113,.16);color:#5fe39b}
+.b-other{background:rgba(243,156,18,.16);color:#f7bd55}
+pre#log{background:#0a0c10;border:1px solid var(--bd);border-radius:9px;padding:12px;max-height:300px;overflow:auto;font-family:var(--mono);font-size:12px;white-space:pre-wrap;margin:0}
+.lg-ok{color:#5fe39b}.lg-err{color:#ff7b7b}.lg-warn{color:#f7bd55}.lg-dim{color:#8494a8}
+.note{font-size:12.5px;color:#f7bd55;margin:10px 0 0}
+.note b{color:#ffcf7a}
+.kbd{font-family:var(--mono);background:#0a0c10;border:1px solid var(--bd);border-radius:5px;padding:1px 6px;font-size:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:9px;border:1px solid var(--bd);background:var(--panel2);cursor:pointer;font-size:13px}
+.tab.on{border-color:var(--blue);background:rgba(78,161,255,.12);color:#bcdcff}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>LUMIX DC-S9 · 0% NR / 0% 锐化 解锁器</h1>
-  <p class="sub">100% 纯 RAM 单指令补丁 · 零 Flash/eMMC 写入 · 断电或卸载即恢复原厂 · 本页数据在本机 Python 进程内执行</p>
+<header>
+  <h1>LUMIX DC-S9 (FW 0210) · 0% NR 在线激活器（跨平台）</h1>
+  <p class="sub">纯浏览器直连相机串口 / USB，无需安装任何本机程序。Chrome / Edge · Windows / macOS / Linux / Android。全部操作只在相机 RAM 内，断电或“全部复原”即回原厂。</p>
+</header>
 
-  <div id="bkbar" class="card" style="display:none">
-    <div class="row">
-      <span id="bkdot" class="badge b-warn">检测后端…</span>
-      <span id="bktxt" class="dim"></span>
-      <button onclick="retryBackend()">重试连接</button>
-      <a id="bklink" style="display:none" href="http://127.0.0.1:8765/" target="_blank" rel="noopener">打开本地界面 →</a>
-    </div>
-  </div>
+<div id="env"></div>
 
-  <div class="card">
-    <h2>① 环境与固件自检</h2>
-    <div class="row">
-      <button onclick="selftest()">离线自检（补丁表 / 固件字节）</button>
-      <span id="st" class="dim">未运行</span>
-    </div>
-    <p class="dim" style="margin:10px 0 0">有分区06固件则逐字节校验 12 处补丁；无固件则自动做补丁表+反汇编静态校验（见 firmware/README.md）。全程不连相机。</p>
+<section class="card">
+  <h2>① 连接相机</h2>
+  <div class="row" style="margin-bottom:10px">
+    <button id="btnLocal" disabled>本机后端（localhost 可选）</button>
+    <button id="btnSerial">WebSerial 串口连接</button>
+    <button id="btnUsb">WebUSB CDC-ACM 连接</button>
+    <button id="btnDisconnect" disabled>断开</button>
   </div>
+  <div class="dim" id="connInfo">未连接。请先把相机切到串口/服务模式（关机后按住 回放键 + AF-ON + 下方向键 再开机），再用 USB 线连接本机。</div>
+</section>
 
-  <div class="card">
-    <h2>② 连接相机串口</h2>
-    <div class="row">
-      <button onclick="scan()">扫描串口</button>
-      <button onclick="detect()">自动识别 DC-S9</button>
-      <select id="ports" style="min-width:220px"><option value="">（先扫描）</option></select>
-      <span id="conn" class="dim">未连接</span>
-    </div>
-    <p class="note" style="margin:10px 0 0">冷机请先进服务模式（关机后按住 回放键+AF-ON+下方向键 再拨电源开机）。若只见 USB 服务设备、没有 COM 口，可点：</p>
-    <div class="row" style="margin-top:8px"><button onclick="enableSerial()">开启临时串口（RAM 9340=1）</button></div>
-  </div>
+<section class="card">
+  <h2>② 相机补丁状态</h2>
+  <div class="row"><button id="btnStatus" disabled>读取 12 处状态</button><span class="dim" id="statInfo" style="margin:0"></span></div>
+  <table id="tbl"><thead><tr><th>名称</th><th>组</th><th>地址</th><th>当前 qword</th><th>状态</th></tr></thead><tbody></tbody></table>
+</section>
 
-  <div class="card">
-    <h2>③ 补丁状态</h2>
-    <div class="row"><button onclick="status()">读取 12 处状态</button></div>
-    <div style="margin-top:10px"><table id="tbl"><thead><tr><th>名称</th><th>组</th><th>地址</th><th>当前值</th><th>状态</th></tr></thead><tbody></tbody></table></div>
+<section class="card">
+  <h2>③ 安装 / 复原</h2>
+  <div class="row">
+    <select id="profile">
+      <option value="allmax">allmax · 0%锐化 + 0%2D + 关3DNR（推荐）</option>
+      <option value="sharp">sharp · 只关锐化</option>
+      <option value="nr2d">nr2d · 只关 2D 降噪</option>
+      <option value="r2y">r2y · 锐化 + 2D 降噪</option>
+      <option value="nr3dmax">nr3dmax · 只把 3DNR 顶到 0xFFFFFF</option>
+    </select>
+    <button id="btnInstall" class="pri" disabled>安装所选档位</button>
+    <button id="btnUninstall" class="ok" disabled>全部复原为原厂</button>
+    <label style="font-size:13px;display:flex;gap:7px;align-items:center"><input type="checkbox" id="guard" disabled> 守护模式（每 3s 自动补回）</label>
   </div>
+  <p class="note"><b>拍照/切换模式前请先“全部复原”。</b>3DNR 组会被相机在进入照片流水线或切模式时重载回原厂；且旧版 alpha=0 方向（nr3d/all）会造成照片像素不全/过曝，本页已不提供该方向。照片降噪请按 sharp → nr2d 单组逐一验证。</p>
+</section>
 
-  <div class="card">
-    <h2>④ 激活 / 卸载</h2>
-    <div class="row">
-      <select id="profile" style="min-width:320px"></select>
-      <button class="primary" onclick="install()">安装所选档位</button>
-      <button class="danger" onclick="uninstall()">全部复原为原厂</button>
-    </div>
-    <p class="dim" style="margin:10px 0 0">安装：逐条 preflight 校验原厂字节 → 写 qword → 回读校验。录制请用相机实体录制键。</p>
-    <p class="note" style="margin:8px 0 0">照片/切换模式注意：3DNR 组（nr3d/nr3dmax）改的是 ISP 3DNR 驱动代码页，相机在进入照片流水线或切换模式时会重新加载该页，导致补丁被重置为原厂；实测照片路径会出现像素不全/过曝。<b>拍照片前请点“全部复原为原厂”</b>，需要照片降噪/锐化时按 sharp → nr2d 单组逐一验证。</p>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="guard" onchange="toggleGuard(this)"> 守护模式：每 3 秒检查，被相机重置后自动补回（实验性；拍照前请关闭并全部复原）</label>
-  </div>
+<section class="card">
+  <h2>④ 离线自检（补丁表结构）</h2>
+  <div class="row"><button id="btnSelf">校验补丁表</button></div>
+  <div class="dim" id="selfOut"></div>
+</section>
 
-  <div class="card">
-    <h2>日志</h2>
-    <div id="log"></div>
-  </div>
+<section class="card">
+  <h2>运行日志</h2>
+  <pre id="log"></pre>
+</section>
 </div>
 
 <script>
-var PROFILES = [
-  ["allmax","0% 锐化 + 0% 2D 降噪 + 关 3DNR（目标复合档，推荐）"],
-  ["sharp","仅 0% 锐化（三频段 EE + 边缘混合）"],
-  ["nr2d","仅 0% 2D 降噪（亮度 + 色度 + 在线 NR）"],
-  ["r2y","0% 锐化 + 0% 2D 降噪"],
-  ["nr3dmax","仅关 3D 时域降噪（alpha 顶到 0xFFFFFF）"]
-];
+"use strict";
+var PATCHES = [{"name":"R2Y_HighEdge_OFF","group":"sharp","va":"0x11d3da060","site_va":"0x11d3da060","hi_half":false,"orig_qword":"0xD36D1C0039400023","patch_qword":"0xD36D1C0052800003","orig_asm":"ldrb w3, [x1]","patch_asm":"mov w3, #0"},{"name":"R2Y_MediumEdge_OFF","group":"sharp","va":"0x11d3da640","site_va":"0x11d3da644","hi_half":true,"orig_qword":"0x3940002638646862","patch_qword":"0x5280000638646862","orig_asm":"ldrb w6, [x1]","patch_asm":"mov w6, #0"},{"name":"R2Y_LowEdge_OFF","group":"sharp","va":"0x11d3dae50","site_va":"0x11d3dae54","hi_half":true,"orig_qword":"0x3940002638646862","patch_qword":"0x5280000638646862","orig_asm":"ldrb w6, [x1]","patch_asm":"mov w6, #0"},{"name":"R2Y_EdgeBlend_OFF","group":"sharp","va":"0x11d3db9e8","site_va":"0x11d3db9e8","hi_half":false,"orig_qword":"0x79400423B9310003","patch_qword":"0x79400423B931001F","orig_asm":"str w3, [x0, #0x3100]","patch_asm":"str wzr, [x0, #0x3100]"},{"name":"R2Y_Ynr_OFF","group":"nr2d","va":"0x11d3d9f18","site_va":"0x11d3d9f18","hi_half":false,"orig_qword":"0x79400423B92F0003","patch_qword":"0x79400423B92F001F","orig_asm":"str w3, [x0, #0x2f00]","patch_asm":"str wzr, [x0, #0x2f00]"},{"name":"R2Y_ColorNR_OFF","group":"nr2d","va":"0x11d3dbef8","site_va":"0x11d3dbefc","hi_half":true,"orig_qword":"0xB93214028B000060","patch_qword":"0xB932141F8B000060","orig_asm":"str w2, [x0, #0x3214]","patch_asm":"str wzr, [x0, #0x3214]"},{"name":"CNR_OTF_Y_OFF","group":"nr2d","va":"0x11d3855c8","site_va":"0x11d3855cc","hi_half":true,"orig_qword":"0xB9400023B96D0002","patch_qword":"0x52800003B96D0002","orig_asm":"ldr w3, [x1]","patch_asm":"mov w3, #0"},{"name":"3DNR_AlphaSel_Fix","group":"nr3d","va":"0x11d37ba20","site_va":"0x11d37ba24","hi_half":true,"orig_qword":"0x3940002354000248","patch_qword":"0x5280002354000248","orig_asm":"ldrb w3, [x1]","patch_asm":"mov w3, #1"},{"name":"3DNR_AlphaVal_Zero","group":"nr3d","va":"0x11d37ba58","site_va":"0x11d37ba58","hi_half":false,"orig_qword":"0x52800000B9078402","patch_qword":"0x52800000B907841F","orig_asm":"str w2, [x0, #0x784]","patch_asm":"str wzr, [x0, #0x784]"},{"name":"3DNR_AlphaMax_B1","group":"nr3dmax","va":"0x11d37ba40","site_va":"0x11d37ba40","hi_half":false,"orig_qword":"0x33001C6239400423","patch_qword":"0x33001C6252801FE3","orig_asm":"ldrb w3, [x1, #1]","patch_asm":"mov w3, #0xff"},{"name":"3DNR_AlphaMax_B2","group":"nr3dmax","va":"0x11d37ba48","site_va":"0x11d37ba48","hi_half":false,"orig_qword":"0x33181C6239400823","patch_qword":"0x33181C6252801FE3","orig_asm":"ldrb w3, [x1, #2]","patch_asm":"mov w3, #0xff"},{"name":"3DNR_AlphaMax_B3","group":"nr3dmax","va":"0x11d37ba50","site_va":"0x11d37ba50","hi_half":false,"orig_qword":"0x33101C2239400C21","patch_qword":"0x33101C2252801FE1","orig_asm":"ldrb w1, [x1, #3]","patch_asm":"mov w1, #0xff"}];
+var PROFILES = {"sharp":["sharp"],"nr2d":["nr2d"],"nr3d":["nr3d"],"nr3dmax":["nr3dmax"],"r2y":["sharp","nr2d"],"all":["sharp","nr2d","nr3d"],"allmax":["sharp","nr2d","nr3dmax"]};
+var LEGACY = ["nr3d","all"];
 
-/* --- 后端寻址：本地托管用同源；GitHub Pages 托管时指向本机 127.0.0.1:8765 --- */
-var LOCAL_BASE = "http://127.0.0.1:8765";
-var IS_LOCAL = (location.protocol==="file:" || location.hostname==="127.0.0.1" || location.hostname==="localhost");
-var API = IS_LOCAL ? "" : LOCAL_BASE;
-var BACKEND = IS_LOCAL;
+function q(id){ return document.getElementById(id); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function now(){ var d=new Date(); function p(n){return (n<10?"0":"")+n;} return p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); }
+function log(msg, cls){ var el=q("log"); var s=document.createElement("div"); if(cls) s.className="lg-"+cls; s.textContent="["+now()+"] "+msg; el.appendChild(s); el.scrollTop=el.scrollHeight; }
+function hexQ(v){ var s=v.toString(16).toUpperCase(); while(s.length<16) s="0"+s; return s; }
+function hexA(v){ return "0x"+v.toString(16).toUpperCase(); }
+function toBig(hex){ return BigInt(hex); }
+function bytesToQword(b){ var v=0n; for(var i=7;i>=0;i--){ v=(v<<8n)|BigInt(b[i]); } return v; }
+function qwordToBytes(v){ var a=[]; for(var i=0;i<8;i++){ a.push(Number(v & 255n)); v=v>>8n; } return a; }
 
-function log(m){var el=document.getElementById("log");el.textContent += (m+"\n");el.scrollTop=el.scrollHeight;}
+/* ---------- transport state ---------- */
+var T = { mode:null, rx:"", reading:false,
+          serialPort:null, serialWriter:null, serialReader:null,
+          usbDev:null, usbInEp:null, usbOutEp:null, usbConf:null };
 
-function api(method,url,body){
-  var opt={method:method,headers:{"Content-Type":"application/json"}};
-  if(body) opt.body=JSON.stringify(body);
-  var ctrl = (typeof AbortController!=="undefined") ? new AbortController() : null;
-  if(ctrl){ opt.signal = ctrl.signal; setTimeout(function(){ try{ctrl.abort();}catch(e){} }, 6000); }
-  return fetch(API+url,opt).then(function(r){
-    return r.text().then(function(t){
-      var j=null; try{ j=JSON.parse(t); }catch(e){ throw new Error("HTTP "+r.status+" 非 JSON 响应（后端确定在运行？）"); }
-      if(!r.ok && j && j.error===undefined){ j.error="HTTP "+r.status; j.ok=false; }
-      return j;
-    });
-  });
+function envBanner(){
+  var secure = window.isSecureContext;
+  var hasSerial = ("serial" in navigator);
+  var hasUsb = ("usb" in navigator);
+  var ua = navigator.userAgent;
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+  var isAndroid = /Android/.test(ua);
+  var el=q("env");
+  if(isIOS){
+    el.innerHTML='<div class="alert warn"><b>iOS / iPadOS 无法访问 USB 外设</b>（Apple WebKit 限制）。请改用 <b>Android Chrome/Edge（OTG）</b> 或 Windows / macOS / Linux 桌面 Chrome/Edge。</div>';
+    return;
+  }
+  if(!secure){
+    el.innerHTML='<div class="alert warn"><b>当前不是安全上下文（如 file:// 直接打开）</b>，浏览器会禁用 WebUSB/WebSerial。请通过 <span class="kbd">https://</span>（GitHub Pages）或 <span class="kbd">http://localhost</span> 打开本页。</div>';
+    return;
+  }
+  if(!hasSerial && !hasUsb){
+    el.innerHTML='<div class="alert warn"><b>本浏览器不支持 WebUSB / WebSerial。</b>请使用 Chrome 或 Edge 89+。</div>';
+    return;
+  }
+  var msg;
+  if(hasSerial && hasUsb) msg="环境就绪：WebSerial + WebUSB 均可用（跨平台直连，无需本机程序）。";
+  else if(hasSerial) msg="环境就绪：WebSerial 可用。";
+  else msg="环境就绪：WebUSB 可用（Android 无 WebSerial，将自动使用内置 CDC-ACM 驱动）。";
+  el.innerHTML='<div class="alert ok">'+msg+(isAndroid?"<br>Android 提示：先打开系统「OTG 连接」，建议 USB3.0 OTG 转接 + 数据线。":"")+'</div>';
 }
 
-function guard(){
-  if(IS_LOCAL || BACKEND) return true;
-  log("后端未连接：本页是托管界面，扫描/打补丁需要本机后端。请先双击 启动网页激活器.bat（或运行 python tools/web_server.py），再点『重试连接』。");
-  return false;
+/* ---------- logging helpers ---------- */
+function setConnected(on, label){
+  q("btnStatus").disabled=!on; q("btnInstall").disabled=!on; q("btnUninstall").disabled=!on; q("guard").disabled=!on;
+  q("btnDisconnect").disabled=!on;
+  q("connInfo").innerHTML = on ? ('已连接：'+label) : '未连接。请先切相机到串口/服务模式，再选择连接方式。';
 }
 
-function probeBackend(silent){
-  var bar=document.getElementById("bkbar");
-  if(IS_LOCAL){ BACKEND=true; bar.style.display="none"; return Promise.resolve(true); }
-  bar.style.display="";
-  document.getElementById("bklink").style.display="inline";
-  document.getElementById("bkdot").className="badge b-warn";
-  document.getElementById("bkdot").textContent="检测后端…";
-  return fetch(API+"/api/ping",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
-    if(!(j && j.ok)) throw new Error("bad");
-    BACKEND=true;
-    document.getElementById("bkdot").className="badge b-ok";
-    document.getElementById("bkdot").textContent="本机后端已连接";
-    document.getElementById("bktxt").textContent="已连到 127.0.0.1:8765，可正常扫描串口与打补丁。";
-    if(!silent) log("后端已连接: "+(j.app||"nr0-web")+" "+(j.version||""));
-    return true;
-  }).catch(function(){
-    BACKEND=false;
-    document.getElementById("bkdot").className="badge b-bad";
-    document.getElementById("bkdot").textContent="本机后端未连接";
-    document.getElementById("bktxt").innerHTML="托管页面无法直接访问串口。请先在本机双击 <code>启动网页激活器.bat</code>（或运行 <code>python tools/web_server.py</code>），再点『重试连接』。";
-    if(!silent) log("后端探测失败：127.0.0.1:8765 未响应。请先启动本机激活器。");
-    return false;
-  });
+/* ---------- WebSerial ---------- */
+async function connectSerial(){
+  if(!("serial" in navigator)) throw new Error("此浏览器不支持 WebSerial；Android 请改用 WebUSB CDC-ACM。");
+  var port = await navigator.serial.requestPort({ filters:[{ usbVendorId:0x04DA }] });
+  await port.open({ baudRate:115200, dataBits:8, stopBits:1, parity:"none", flowControl:"none" });
+  T.serialPort=port; T.mode="serial"; T.rx=""; T.reading=true;
+  T.serialWriter=port.writable.getWriter();
+  serialPump(port);
+  await sleep(300);
+  setConnected(true,"WebSerial ("+ (port.getInfo? JSON.stringify(port.getInfo()):"COM") +")");
+  log("WebSerial 已打开 115200 8N1","ok");
+}
+async function serialPump(port){
+  var reader=port.readable.getReader(); T.serialReader=reader; var dec=new TextDecoder();
+  try{ while(T.reading){ var r=await reader.read(); if(r.done) break; if(r.value) T.rx+=dec.decode(r.value,{stream:true}); } }
+  catch(e){ if(T.reading) log("串口读取中断: "+e.message,"warn"); }
+  finally{ try{ reader.releaseLock(); }catch(e){} }
+}
+async function serialWrite(text){
+  var w=await T.serialWriter.write(new TextEncoder().encode(text+"\r"));
+  return w;
 }
 
-function retryBackend(){ probeBackend(false).then(function(k){ if(k){ log("重新连接成功，开始扫描…"); scan(); } }); }
-
-function port(){return document.getElementById("ports").value;}
-function initProfiles(){
-  var s=document.getElementById("profile");
-  s.innerHTML="";
-  for(var i=0;i<PROFILES.length;i++){
-    var o=document.createElement("option");o.value=PROFILES[i][0];o.textContent=PROFILES[i][0]+" — "+PROFILES[i][1];s.appendChild(o);
+/* ---------- WebUSB CDC-ACM ---------- */
+async function connectUsb(){
+  if(!("usb" in navigator)) throw new Error("此浏览器不支持 WebUSB。");
+  var dev = await navigator.usb.requestDevice({ filters:[{vendorId:0x04DA,productId:0xFFFE},{classCode:2}] });
+  await dev.open();
+  if(dev.configuration===null) await dev.selectConfiguration(1);
+  var conf=dev.configuration, comm=null, data=null, inEp=null, outEp=null;
+  for(var i=0;i<conf.interfaces.length;i++){
+    var it=conf.interfaces[i], alt=it.alternate;
+    if(alt.interfaceClass===2 && !comm) comm=it;
+    if(alt.interfaceClass===0x0A && !data){ data=it; for(var e=0;e<alt.endpoints.length;e++){ var ep=alt.endpoints[e]; if(ep.type==="bulk"){ if(ep.direction==="in") inEp=ep; else outEp=ep; } } }
+  }
+  if(!data){
+    for(var k=0;k<conf.interfaces.length;k++){ var it2=conf.interfaces[k], a2=it2.alternate, ins=[], outs=[];
+      for(var m=0;m<a2.endpoints.length;m++){ var e2=a2.endpoints[m]; if(e2.type==="bulk"){ if(e2.direction==="in") ins.push(e2); else outs.push(e2); } }
+      if(ins.length && outs.length){ data=it2; inEp=ins[0]; outEp=outs[0]; break; } }
+  }
+  if(!data || !inEp || !outEp) throw new Error("未找到 CDC 数据接口（bulk in/out）。请确认相机在服务/串口模式，或改用 WebSerial。");
+  if(!comm) comm=data;
+  await dev.claimInterface(data.interfaceNumber);
+  if(comm.interfaceNumber!==data.interfaceNumber){ try{ await dev.claimInterface(comm.interfaceNumber); }catch(e){} }
+  var lc=new Uint8Array(7), b=115200;
+  lc[0]=b&255; lc[1]=(b>>8)&255; lc[2]=(b>>16)&255; lc[3]=(b>>24)&255; lc[4]=0; lc[5]=0; lc[6]=8;
+  try{ await dev.controlTransferOut({requestType:"class",recipient:"interface",request:0x20,value:0,index:comm.interfaceNumber}, lc); }catch(e){ log("SET_LINE_CODING 失败(可忽略): "+e.message,"warn"); }
+  try{ await dev.controlTransferOut({requestType:"class",recipient:"interface",request:0x22,value:3,index:comm.interfaceNumber}); }catch(e){ log("SET_CONTROL_LINE_STATE 失败(可忽略): "+e.message,"warn"); }
+  T.usbDev=dev; T.usbInEp=inEp.endpointNumber; T.usbOutEp=outEp.endpointNumber; T.mode="usb"; T.rx=""; T.reading=true;
+  usbPump();
+  await sleep(250);
+  setConnected(true,"WebUSB CDC-ACM ("+ (dev.productName||"04DA:FFFE") +")");
+  log("WebUSB CDC-ACM 已打开 115200 8N1","ok");
+}
+async function usbPump(){
+  var dec=new TextDecoder();
+  while(T.reading && T.usbDev){
+    try{ var r=await T.usbDev.transferIn(T.usbInEp,64); if(r.status!=="ok") break; if(r.data && r.data.byteLength){ T.rx+=dec.decode(new Uint8Array(r.data.buffer,r.data.byteOffset,r.data.byteLength),{stream:true}); } }
+    catch(e){ break; }
   }
 }
-function selftest(){
-  document.getElementById("st").textContent="运行中...";
-  api("GET","/api/selftest").then(function(r){
-    var el=document.getElementById("st");
-    if(r.ok){
-      if(r.firmware_found){
-        el.innerHTML='<span class="badge b-ok">PASS '+r.verified+'/'+r.total+'</span> <span class="dim">'+r.file+' ('+r.size+'B)</span>';
-        log("SELFTEST PASS "+r.verified+"/"+r.total+" "+r.file);
-      }else{
-        el.innerHTML='<span class="badge b-ok">STATIC PASS</span> <span class="dim">固件未就位，仅静态校验</span>';
-        log("STATIC SELFTEST PASS: "+r.total+" 处补丁表"+(r.disasm?"/反汇编":"")+"一致。把固件放入 firmware/ 或设 P06_PATH 可做固件字节校验。");
-      }
-    }
-    else{el.innerHTML='<span class="badge b-bad">FAIL</span>';log("SELFTEST FAIL: "+(r.error||""));}
-  }).catch(function(e){document.getElementById("st").textContent="连接失败";log("selftest 请求失败: "+e.message+"（后端未连接？）");});
+async function usbWrite(text){ var d=new TextEncoder().encode(text+"\r"); var r=await T.usbDev.transferOut(T.usbOutEp,d); if(r.status!=="ok") throw new Error("USB 写失败 status="+r.status); }
+
+/* ---------- generic command layer ---------- */
+async function cmd(text, waitMs){
+  waitMs=waitMs||750;
+  if(T.mode!=="serial" && T.mode!=="usb") throw new Error("未连接相机");
+  T.rx="";
+  if(T.mode==="serial") await serialWrite(text); else await usbWrite(text);
+  var t0=Date.now();
+  while(Date.now()-t0<waitMs){
+    await sleep(40);
+    if(T.rx.indexOf("\n>")>=0 || />\s*$/.test(T.rx)) break;
+  }
+  return T.rx;
 }
-function fillPorts(ports){
-  var s=document.getElementById("ports");s.innerHTML="";
-  if(!ports.length){var o=document.createElement("option");o.value="";o.textContent="（未发现串口）";s.appendChild(o);return;}
-  for(var i=0;i<ports.length;i++){var o=document.createElement("option");o.value=ports[i].port;o.textContent=ports[i].port+"  "+ports[i].desc;s.appendChild(o);}
+async function readQword(addr){
+  var addrN = (typeof addr==="bigint")? addr : BigInt(addr);
+  var bytes=[];
+  for(var off=0; off<8; off+=16){
+    var r=await cmd("dq "+(addrN+BigInt(off)).toString(16), 800);
+    var m=/([0-9A-Fa-f]{16}):\s*([0-9A-Fa-f]{16})\s+([0-9A-Fa-f]{16})/.exec(r);
+    if(!m) throw new Error("dq "+hexA(addrN)+" 失败: "+JSON.stringify(r.slice(-140)));
+    bytes=bytes.concat(qwordToBytes(BigInt("0x"+m[2]))).concat(qwordToBytes(BigInt("0x"+m[3])));
+  }
+  return bytesToQword(bytes.slice(0,8));
 }
-function scan(){
-  if(!guard()) return;
-  api("GET","/api/ports").then(function(r){
-    fillPorts(r.ports||[]);
-    var names=(r.ports||[]).map(function(p){return p.port;});
-    log("发现串口: "+(names.length?names.join(", "):"（无）"));
-    if(!names.length) log("没有 COM 口：冷机请先进服务模式，或点『开启临时串口』。");
-  }).catch(function(e){log("扫描失败: "+e.message+"（后端未连接？先启动 启动网页激活器.bat）");});
+async function writeQword(addr, val){
+  var addrN=(typeof addr==="bigint")? addr:BigInt(addr);
+  var v=(typeof val==="bigint")? val:BigInt(val);
+  await cmd("eq "+addrN.toString(16)+" "+hexQ(v), 700);
 }
-function detect(){
-  if(!guard()) return;
-  document.getElementById("conn").textContent="识别中...";
-  api("GET","/api/detect").then(function(r){
-    var el=document.getElementById("conn");
-    if(r.ok){el.innerHTML='<span class="badge b-ok">已连接 '+r.port+'</span>';log("识别到 DC-S9: "+r.port+" "+r.info);scan();}
-    else{el.innerHTML='<span class="badge b-bad">未找到</span>';log("未识别到 DC-S9 FW0210 串口");}
-  }).catch(function(e){document.getElementById("conn").textContent="识别失败";log("识别请求失败: "+e.message+"（后端未连接？）");});
+async function checkCamera(){
+  await cmd("",400);
+  var v=await cmd("version",900);
+  if(v.indexOf("DC-S9")<0 || v.indexOf("0210")<0) throw new Error("相机身份校验失败（未看到 DC-S9 / 0210）："+JSON.stringify(v.slice(-140)));
+  log("相机身份：DC-S9 FW0210 校验通过","ok");
 }
-function enableSerial(){
-  if(!guard()) return;
-  api("POST","/api/enable_serial",{}).then(function(r){
-    log("enable_serial: "+(r.message||r.error||JSON.stringify(r)));
-    if(r.ok) log("临时串口已开启，稍等 1-2 秒再点『扫描串口』。");
-  }).catch(function(e){log("enable_serial 失败: "+e.message+"（后端未连接？）");});
-}
-function status(){
-  if(!guard()) return;
-  var p=port();if(!p){log("请先选择串口");return;}
-  api("GET","/api/status?port="+encodeURIComponent(p)).then(function(r){
-    if(!r.ok){log("status error: "+(r.error||""));return;}
-    var tb=document.querySelector("#tbl tbody");tb.innerHTML="";
-    for(var i=0;i<r.patches.length;i++){var x=r.patches[i];var tr=document.createElement("tr");
-      var cls=x.state==="PATCHED"?"b-ok":(x.state==="STOCK"?"b-warn":"b-bad");
-      tr.innerHTML="<td>"+x.name+"</td><td>"+x.group+"</td><td class=mono>"+x.va+"</td><td class=mono>"+x.cur+"</td><td><span class='badge "+cls+"'>"+x.state+"</span></td>";
-      tb.appendChild(tr);}
-    log("读取状态完成: "+r.patches.length+" 处");
-  }).catch(function(e){log("读取状态失败: "+e.message);});
-}
-function install(){
-  if(!guard()) return;
-  var p=port();if(!p){log("请先选择串口");return;}
-  var pf=document.getElementById("profile").value;
-  log("安装 profile="+pf+" ...");
-  api("POST","/api/install",{port:p,profile:pf}).then(function(r){
-    if(r.ok){for(var i=0;i<r.log.length;i++)log("  "+r.log[i]);log("安装完成: "+r.applied+"/"+r.total);status();}
-    else{log("安装失败: "+(r.error||""));}
-  }).catch(function(e){log("安装失败: "+e.message);});
-}
-function uninstall(){
-  if(!guard()) return;
-  var p=port();if(!p){log("请先选择串口");return;}
-  log("复原全部 ...");
-  api("POST","/api/uninstall",{port:p,profile:"allmax"}).then(function(r){
-    if(r.ok){for(var i=0;i<r.log.length;i++)log("  "+r.log[i]);log("已复原 "+r.restored+" 处");status();}
-    else{log("复原失败: "+(r.error||""));}
-  }).catch(function(e){log("复原失败: "+e.message);});
+function targetsOf(profile){
+  if(LEGACY.indexOf(profile)>=0) throw new Error("档位 "+profile+" 属旧版 alpha=0（照片会过曝/缺像素），本页已禁用；请用 allmax / nr3dmax。");
+  var groups=PROFILES[profile];
+  if(!groups) throw new Error("未知档位: "+profile);
+  return PATCHES.filter(function(p){ return groups.indexOf(p.group)>=0; });
 }
 
+/* ---------- high level ops (direct transports) ---------- */
+async function directStatus(){
+  var rows=[]; 
+  for(var i=0;i<PATCHES.length;i++){ var p=PATCHES[i]; var cur=await readQword(p.va);
+    var st = cur===toBig(p.patch_qword)?"PATCHED":(cur===toBig(p.orig_qword)?"STOCK":"OTHER");
+    rows.push({name:p.name,group:p.group,va:p.va,cur:"0x"+hexQ(cur),state:st}); }
+  return rows;
+}
+async function directInstall(profile){
+  var targets=targetsOf(profile);
+  log("开始安装 "+profile+"：共 "+targets.length+" 处，先做 preflight 只读校验…");
+  var states=[];
+  for(var i=0;i<targets.length;i++){ var p=targets[i]; var cur=await readQword(p.va);
+    if(cur!==toBig(p.orig_qword) && cur!==toBig(p.patch_qword)) throw new Error("preflight 失败 @"+p.name+" ("+p.va+"): 当前 0x"+hexQ(cur)+"，非原厂也非补丁，拒绝写入");
+    states.push([p,cur]); }
+  var applied=0;
+  for(var j=0;j<states.length;j++){ var p2=states[j][0], cur2=states[j][1];
+    if(cur2===toBig(p2.patch_qword)){ log("SKIP "+p2.name+" 已是补丁状态","dim"); continue; }
+    await writeQword(p2.va, p2.patch_qword);
+    var rb=await readQword(p2.va);
+    if(rb!==toBig(p2.patch_qword)) throw new Error("回读不一致 @"+p2.name);
+    log("SET  "+p2.name+" ["+p2.group+"] → "+p2.patch_asm,"ok"); applied++; }
+  log("安装完成："+applied+"/"+targets.length+" 处写入并校验通过","ok");
+}
+async function directUninstall(profile){
+  /* 复原：无论当前档位，复原所选档位涉及组 + 全部 12 处更稳妥；这里复原全部 12 处 */
+  log("开始全部复原为原厂（12 处）…");
+  var n=0;
+  for(var i=0;i<PATCHES.length;i++){ var p=PATCHES[i]; var cur=await readQword(p.va);
+    if(cur===toBig(p.orig_qword)){ continue; }
+    await writeQword(p.va, p.orig_qword);
+    var rb=await readQword(p.va);
+    if(rb!==toBig(p.orig_qword)) throw new Error("复原回读不一致 @"+p.name);
+    log("REST "+p.name+" → "+p.orig_asm,"ok"); n++; }
+  log("复原完成：共还原 "+n+" 处（其余本就原厂）","ok");
+}
 var guardTimer=null;
-function toggleGuard(el){
-  if(el.checked){
-    if(!guard()){ el.checked=false; return; }
-    if(!port()){ log("守护模式：请先选择串口"); el.checked=false; return; }
-    startGuard();
-  } else { stopGuard(); }
-}
-function startGuard(){
+function startGuard(profile){
   stopGuard();
-  var pf=document.getElementById("profile").value;
-  guardTimer=setInterval(function(){
-    var p=port(); if(!p) return;
-    api("POST","/api/reapply",{port:p,profile:pf}).then(function(r){
-      if(r && r.ok && r.reapplied && r.reapplied.length) log("守护补回: "+r.reapplied.join(", "));
-    }).catch(function(){});
+  guardTimer=setInterval(async function(){
+    try{
+      if(T.mode!=="serial" && T.mode!=="usb") return;
+      var targets=targetsOf(profile);
+      for(var i=0;i<targets.length;i++){ var p=targets[i]; var cur=await readQword(p.va);
+        if(cur===toBig(p.orig_qword)){ await writeQword(p.va,p.patch_qword); var rb=await readQword(p.va);
+          if(rb===toBig(p.patch_qword)) log("守护补回 "+p.name,"warn"); } }
+    }catch(e){ log("守护异常: "+e.message,"err"); }
   },3000);
-  log("守护已开启（profile="+pf+"）：每 3 秒检查并补回被相机重置的补丁。");
+  log("守护模式已开启（每 3s 检查并补回）","warn");
 }
-function stopGuard(){ if(guardTimer){ clearInterval(guardTimer); guardTimer=null; log("守护已关闭。"); } }
+function stopGuard(){ if(guardTimer){ clearInterval(guardTimer); guardTimer=null; log("守护模式已关闭","dim"); } }
 
-initProfiles();
-probeBackend(true).then(function(k){ if(k && IS_LOCAL) scan(); });
+/* ---------- local backend ---------- */
+var LOCAL_BASE="";
+async function detectLocal(){
+  if(location.hostname!=="localhost" && location.hostname!=="127.0.0.1") return;
+  try{ var r=await fetch("/api/ping",{cache:"no-store"}); if(!r.ok) return; var j=await r.json(); if(!j||!j.ok) return;
+    LOCAL_BASE=""; q("btnLocal").disabled=false; q("btnLocal").textContent="本机后端（已检测到）"; q("btnLocal").classList.add("ok");
+    log("检测到本机后端 /api/ping v"+j.version,"ok");
+  }catch(e){}
+}
+async function localPort(){
+  var r=await fetch(LOCAL_BASE+"/api/ports"); var j=await r.json();
+  if(!j.ok || !j.ports || !j.ports.length) throw new Error("本机后端未发现串口");
+  return j.ports[0].port;
+}
+async function api(method,path,body){
+  var opt={method:method,cache:"no-store",headers:{}};
+  if(body){ opt.headers["Content-Type"]="application/json"; opt.body=JSON.stringify(body); }
+  var r=await fetch(LOCAL_BASE+path,opt); var j=await r.json();
+  if(!r.ok||!j.ok) throw new Error(j.error||("HTTP "+r.status));
+  return j;
+}
+async function localStatus(){ var port=await localPort(); var j=await api("GET","/api/status?port="+encodeURIComponent(port)); return j.patches; }
+async function localInstall(profile){ var port=await localPort(); var j=await api("POST","/api/install",{port:port,profile:profile}); (j.log||[]).forEach(function(l){log(l,"ok");}); log("本机后端安装完成 applied="+j.applied+"/"+j.total,"ok"); }
+async function localUninstall(profile){ var port=await localPort(); var j=await api("POST","/api/uninstall",{port:port,profile:profile}); (j.log||[]).forEach(function(l){log(l,"ok");}); log("本机后端复原完成","ok"); }
+
+/* ---------- UI wiring ---------- */
+function renderStatus(rows){
+  var tb=q("tbl").querySelector("tbody"); tb.innerHTML="";
+  rows.forEach(function(r){
+    var tr=document.createElement("tr");
+    var cls=r.state==="PATCHED"?"b-patch":(r.state==="STOCK"?"b-stock":"b-other");
+    tr.innerHTML='<td class="mono">'+r.name+'</td><td>'+r.group+'</td><td class="mono">'+r.va+'</td><td class="mono">'+r.cur+'</td><td><span class="badge '+cls+'">'+r.state+'</span></td>';
+    tb.appendChild(tr);
+  });
+  q("statInfo").textContent="已读取 "+rows.length+" 处";
+}
+async function doStatus(){ try{ var rows = (T.mode==="local")? await localStatus(): await directStatus(); renderStatus(rows); }catch(e){ log("读取状态失败: "+e.message,"err"); } }
+async function doInstall(){ try{ var pf=q("profile").value; if(T.mode==="local") await localInstall(pf); else await directInstall(pf); await doStatus(); }catch(e){ log("安装失败: "+e.message,"err"); } }
+async function doUninstall(){ try{ var pf=q("profile").value; if(T.mode==="local") await localUninstall(pf); else await directUninstall(pf); await doStatus(); }catch(e){ log("复原失败: "+e.message,"err"); } }
+
+function disconnectAll(){
+  stopGuard();
+  if(q("guard")) q("guard").checked=false;
+  try{ if(T.serialWriter){ T.serialWriter.releaseLock(); T.serialWriter=null; } }catch(e){}
+  T.reading=false;
+  try{ if(T.serialPort){ T.serialPort.close(); T.serialPort=null; } }catch(e){}
+  try{ if(T.usbDev){ T.usbDev.close(); T.usbDev=null; } }catch(e){}
+  T.mode=null; setConnected(false); log("已断开","dim");
+}
+
+async function choose(mode){
+  try{
+    if(T.mode) disconnectAll();
+    if(mode==="local"){ T.mode="local"; LOCAL_BASE=""; await api("GET","/api/ping"); setConnected(true,"本机后端 localhost"); }
+    else if(mode==="serial"){ await connectSerial(); await checkCamera(); }
+    else if(mode==="usb"){ await connectUsb(); await checkCamera(); }
+    await doStatus();
+  }catch(e){ log("连接失败: "+e.message,"err"); T.mode=null; setConnected(false); }
+}
+
+function selfCheck(){
+  var errs=[], seen={};
+  if(PATCHES.length!==12) errs.push("补丁数量 "+PATCHES.length+" != 12");
+  var groups={};
+  PATCHES.forEach(function(p){
+    var va=BigInt(p.va), site=BigInt(p.site_va), orig=BigInt(p.orig_qword), pat=BigInt(p.patch_qword);
+    groups[p.group]=1;
+    if(va % 8n !== 0n) errs.push(p.name+": VA 未 8 字节对齐");
+    if(seen[va.toString()]) errs.push(p.name+": 地址与其它补丁重复"); seen[va.toString()]=1;
+    var d=site-va; var exp=p.hi_half?4n:0n;
+    if(d!==exp) errs.push(p.name+": hi_half 与 site_va 偏移不一致");
+    var shift=p.hi_half?32n:0n, mask=0xFFFFFFFFn<<shift;
+    if(((orig^pat)&(~mask))!==0n) errs.push(p.name+": 变化超出站点 32 位半字");
+    var ow=(orig>>shift)&0xFFFFFFFFn, pw=(pat>>shift)&0xFFFFFFFFn;
+    if(ow===pw) errs.push(p.name+": 站点字未发生变化");
+    if(!p.orig_asm || !p.patch_asm) errs.push(p.name+": 缺少汇编注解");
+  });
+  var need=["sharp","nr2d","nr3d","nr3dmax"];
+  need.forEach(function(g){ if(!groups[g]) errs.push("组 "+g+" 无任何补丁"); });
+  var out=q("selfOut");
+  if(errs.length===0){ out.innerHTML='<div class="alert ok" style="margin-top:10px"><b>补丁表结构校验通过</b>：12 处 · 8 字节对齐 · 地址唯一 · hi_half/站点一致 · 每组非空。</div>'; log("离线自检：补丁表结构 PASS (12/12)","ok"); }
+  else { out.innerHTML='<div class="alert err" style="margin-top:10px"><b>补丁表校验失败：</b><br>'+errs.join("<br>")+'</div>'; log("离线自检失败: "+errs.join("; "),"err"); }
+}
+
+q("btnLocal").onclick=function(){ choose("local"); };
+q("btnSerial").onclick=function(){ choose("serial"); };
+q("btnUsb").onclick=function(){ choose("usb"); };
+q("btnDisconnect").onclick=disconnectAll;
+q("btnStatus").onclick=doStatus;
+q("btnInstall").onclick=doInstall;
+q("btnUninstall").onclick=doUninstall;
+q("btnSelf").onclick=selfCheck;
+q("guard").onchange=function(e){ if(e.target.checked){ startGuard(q("profile").value); } else { stopGuard(); } };
+q("profile").onchange=function(){ if(q("guard").checked){ startGuard(q("profile").value); } };
+
+envBanner();
+detectLocal();
+log("页面就绪。请选择连接方式（桌面推荐 WebSerial；Android 推荐 WebUSB CDC-ACM）。","dim");
 </script>
 </body>
 </html>
