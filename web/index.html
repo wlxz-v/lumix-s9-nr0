@@ -47,6 +47,12 @@ pre#log{background:#0a0c10;border:1px solid var(--bd);border-radius:9px;padding:
 </head>
 <body>
 <div class="wrap">
+<div class="alert err" style="border-width:2px;margin-bottom:14px;font-size:14px;line-height:1.7">
+  <div style="font-size:15px;font-weight:700;color:#ff8a80">⚠️ 照片模式不可用（重要）</div>
+  <b>安装旧版 3DNR alpha=0 方向（nr3d / all）后，进入照片模式会出现「像素不全 + 画面完全过曝」。</b>
+  原因是 alpha=0 等于 100% 递归平均（时域冻结），照片流水线取帧方式与视频不同，会直接过曝/缺像素；同时相机进入照片流水线或切换模式会重载 3DNR 驱动页。恢复原厂后正常。
+  本页已<b>不提供</b>该方向（默认拒绝 nr3d/all）；<b>拍照或切换模式前，务必先点“全部复原为原厂”</b>。照片降噪/锐化请按 sharp → nr2d 单组逐一验证。
+</div>
 <header>
   <h1>LUMIX DC-S9 (FW 0210) · 0% NR 在线激活器（跨平台）</h1>
   <p class="sub">纯浏览器直连相机串口 / USB，无需安装任何本机程序。Chrome / Edge · Windows / macOS / Linux / Android。全部操作只在相机 RAM 内，断电或“全部复原”即回原厂。</p>
