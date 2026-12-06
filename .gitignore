@@ -1,0 +1,17 @@
+# 固件与大文件（自行下载解包，勿入库）
+firmware/*.bin
+firmware/*.BIN
+firmware/*.zip
+*.bin
+!rawdata/*.txt
+# 构建/临时产物
+dist/
+build/
+*.zip
+__pycache__/
+*.pyc
+.pytest_cache/
+# 录像与截图留档（体积大）
+captures/*
+!captures/.gitkeep
+tmp/

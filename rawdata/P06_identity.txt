@@ -1,0 +1,7 @@
+DC-S9 Firmware 0210 — 0% NR/Sharpening patch 原始固件对照
+partition06 file: 分区06_压缩主程序LZ4解压_compress_pr_unpacked.bin
+location       : firmware/分区06_压缩主程序LZ4解压_compress_pr_unpacked.bin（按 firmware/README.md 自行解包生成）
+size           : 36127440 bytes
+md5            : 048533a331de577fac2bbc2210198a17
+VA base (P06_BASE): 0x11C336000
+映射: 文件偏移 file_off = VA - 0x11C336000

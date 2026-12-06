@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUMIX DC-S9 · 0% NR / 0% 锐化 解锁器</title>
+<style>
+:root{--bg:#0f1216;--panel:#171c22;--line:#2a333c;--fg:#e6edf3;--dim:#8b98a5;--accent:#3fb950;--blue:#388bfd;--red:#f85149;--amber:#d29922}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--dim);margin:0 0 18px;font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--blue);letter-spacing:.3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{background:#21262d;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px}
+button:hover{border-color:#3d4752}
+button.primary{background:#1f6f3f;border-color:#2ea043}
+button.danger{background:#5a1d1d;border-color:#a03030}
+button:disabled{opacity:.5;cursor:not-allowed}
+select{background:#21262d;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
+.b-ok{color:var(--accent);border-color:#2ea04333}
+.b-bad{color:var(--red);border-color:#f8514933}
+.b-warn{color:var(--amber);border-color:#d2992233}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+#log{background:#0b0e12;border:1px solid var(--line);border-radius:8px;padding:10px;height:200px;overflow:auto;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.dim{color:var(--dim)}
+.note{color:var(--amber);font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>LUMIX DC-S9 · 0% NR / 0% 锐化 解锁器</h1>
+  <p class="sub">100% 纯 RAM 单指令补丁 · 零 Flash/eMMC 写入 · 断电或卸载即恢复原厂 · 本页数据在本机 Python 进程内执行</p>
+
+  <div class="card">
+    <h2>① 环境与固件自检</h2>
+    <div class="row">
+      <button onclick="selftest()">离线自检（12 处补丁 vs 固件）</button>
+      <span id="st" class="dim">未运行</span>
+    </div>
+    <p class="dim" style="margin:10px 0 0">自检需分区06固件文件就位（firmware/README.md），仅校验原厂字节，不连相机。</p>
+  </div>
+
+  <div class="card">
+    <h2>② 连接相机串口</h2>
+    <div class="row">
+      <button onclick="scan()">扫描串口</button>
+      <button onclick="detect()">自动识别 DC-S9</button>
+      <select id="ports" style="min-width:220px"><option value="">（先扫描）</option></select>
+      <span id="conn" class="dim">未连接</span>
+    </div>
+    <p class="note" style="margin:10px 0 0">冷机请先进服务模式（关机后按住 回放键+AF-ON+下方向键 再拨电源开机）。若只见 USB 服务设备、没有 COM 口，可点：</p>
+    <div class="row" style="margin-top:8px"><button onclick="enableSerial()">开启临时串口（RAM 9340=1）</button></div>
+  </div>
+
+  <div class="card">
+    <h2>③ 补丁状态</h2>
+    <div class="row"><button onclick="status()">读取 12 处状态</button></div>
+    <div style="margin-top:10px"><table id="tbl"><thead><tr><th>名称</th><th>组</th><th>地址</th><th>当前值</th><th>状态</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h2>④ 激活 / 卸载</h2>
+    <div class="row">
+      <select id="profile" style="min-width:320px"></select>
+      <button class="primary" onclick="install()">安装所选档位</button>
+      <button class="danger" onclick="uninstall()">全部复原为原厂</button>
+    </div>
+    <p class="dim" style="margin:10px 0 0">安装：逐条 preflight 校验原厂字节 → 写 qword → 回读校验。录制请用相机实体录制键。</p>
+  </div>
+
+  <div class="card">
+    <h2>日志</h2>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+var PROFILES = [
+  ["allmax","0% 锐化 + 0% 2D 降噪 + 关 3DNR（目标复合档，推荐）"],
+  ["sharp","仅 0% 锐化（三频段 EE + 边缘混合）"],
+  ["nr2d","仅 0% 2D 降噪（亮度 + 色度 + 在线 NR）"],
+  ["r2y","0% 锐化 + 0% 2D 降噪"],
+  ["nr3dmax","仅关 3D 时域降噪（alpha 顶到 0xFFFFFF）"]
+];
+function log(m){var el=document.getElementById("log");el.textContent += (m+"\n");el.scrollTop=el.scrollHeight;}
+function api(method,url,body){
+  var opt={method:method,headers:{"Content-Type":"application/json"}};
+  if(body) opt.body=JSON.stringify(body);
+  return fetch(url,opt).then(function(r){return r.json();});
+}
+function port(){return document.getElementById("ports").value;}
+function initProfiles(){
+  var s=document.getElementById("profile");
+  s.innerHTML="";
+  for(var i=0;i<PROFILES.length;i++){
+    var o=document.createElement("option");o.value=PROFILES[i][0];o.textContent=PROFILES[i][0]+" — "+PROFILES[i][1];s.appendChild(o);
+  }
+}
+function selftest(){
+  document.getElementById("st").textContent="运行中...";
+  api("GET","/api/selftest").then(function(r){
+    var el=document.getElementById("st");
+    if(r.ok){el.innerHTML='<span class="badge b-ok">PASS '+r.total+'/'+r.total+'</span> <span class="dim">'+r.file+' ('+r.size+'B)</span>';log("SELFTEST PASS "+r.total+"/"+r.total+" "+r.file);}
+    else{el.innerHTML='<span class="badge b-bad">FAIL</span>';log("SELFTEST FAIL: "+(r.error||""));}
+  }).catch(function(e){log("selftest error: "+e);});
+}
+function fillPorts(ports){
+  var s=document.getElementById("ports");s.innerHTML="";
+  if(!ports.length){var o=document.createElement("option");o.value="";o.textContent="（未发现串口）";s.appendChild(o);return;}
+  for(var i=0;i<ports.length;i++){var o=document.createElement("option");o.value=ports[i].port;o.textContent=ports[i].port+"  "+ports[i].desc;s.appendChild(o);}
+}
+function scan(){
+  api("GET","/api/ports").then(function(r){fillPorts(r.ports||[]);log("发现串口: "+(r.ports||[]).map(function(p){return p.port;}).join(", "));});
+}
+function detect(){
+  document.getElementById("conn").textContent="识别中...";
+  api("GET","/api/detect").then(function(r){
+    var el=document.getElementById("conn");
+    if(r.ok){el.innerHTML='<span class="badge b-ok">已连接 '+r.port+'</span>';log("识别到 DC-S9: "+r.port+" "+r.info);scan();}
+    else{el.innerHTML='<span class="badge b-bad">未找到</span>';log("未识别到 DC-S9 FW0210 串口");}
+  });
+}
+function enableSerial(){
+  api("POST","/api/enable_serial",{}).then(function(r){
+    log("enable_serial: "+(r.message||r.error||JSON.stringify(r)));
+  });
+}
+function status(){
+  var p=port();if(!p){log("请先选择串口");return;}
+  api("GET","/api/status?port="+encodeURIComponent(p)).then(function(r){
+    if(!r.ok){log("status error: "+(r.error||""));return;}
+    var tb=document.querySelector("#tbl tbody");tb.innerHTML="";
+    for(var i=0;i<r.patches.length;i++){var x=r.patches[i];var tr=document.createElement("tr");
+      var cls=x.state==="PATCHED"?"b-ok":(x.state==="STOCK"?"b-warn":"b-bad");
+      tr.innerHTML="<td>"+x.name+"</td><td>"+x.group+"</td><td class=mono>"+x.va+"</td><td class=mono>"+x.cur+"</td><td><span class='badge "+cls+"'>"+x.state+"</span></td>";
+      tb.appendChild(tr);}
+    log("读取状态完成: "+r.patches.length+" 处");
+  });
+}
+function install(){
+  var p=port();if(!p){log("请先选择串口");return;}
+  var pf=document.getElementById("profile").value;
+  log("安装 profile="+pf+" ...");
+  api("POST","/api/install",{port:p,profile:pf}).then(function(r){
+    if(r.ok){for(var i=0;i<r.log.length;i++)log("  "+r.log[i]);log("安装完成: "+r.applied+"/"+r.total);status();}
+    else{log("安装失败: "+(r.error||""));}
+  });
+}
+function uninstall(){
+  var p=port();if(!p){log("请先选择串口");return;}
+  log("复原全部 ...");
+  api("POST","/api/uninstall",{port:p,profile:"allmax"}).then(function(r){
+    if(r.ok){for(var i=0;i<r.log.length;i++)log("  "+r.log[i]);log("已复原 "+r.restored+" 处");status();}
+    else{log("复原失败: "+(r.error||""));}
+  });
+}
+initProfiles();scan();
+</script>
+</body>
+</html>

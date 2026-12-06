@@ -1,0 +1,30 @@
+{
+  "tag": "vlog_iso12800_AB",
+  "clips": {
+    "stock": "P1037784.MOV",
+    "allmax": "P1037785.MOV"
+  },
+  "res": "5952x3968",
+  "codec": "HEVC Main10 10bit",
+  "fps": 25,
+  "gamma": "V-Log",
+  "iso": 12800,
+  "duration_s": {
+    "stock": 8.64,
+    "allmax": 8.16
+  },
+  "vbit_mbps": {
+    "stock": 189.144,
+    "allmax": 189.177
+  },
+  "tstd": {
+    "stock": 0.916,
+    "allmax": 0.884
+  },
+  "unique_frames": {
+    "stock": 20,
+    "allmax": 20
+  },
+  "temporal_ratio": 0.965,
+  "verdict": "no measurable difference; V-Log NR already at floor; keep project for other picture styles/photo"
+}

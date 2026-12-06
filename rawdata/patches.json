@@ -1,0 +1,151 @@
+{
+  "firmware": "DC-S9 FW 0210",
+  "partition06_md5": "048533a331de577fac2bbc2210198a17",
+  "base_va": "0x11C336000",
+  "patches": [
+    {
+      "name": "R2Y_HighEdge_OFF",
+      "group": "sharp",
+      "va": "0x11d3da060",
+      "file_off": "0x10a4060",
+      "site_va": "0x11d3da060",
+      "hi_half": false,
+      "orig_qword": "0xD36D1C0039400023",
+      "patch_qword": "0xD36D1C0052800003",
+      "orig_asm": "ldrb w3, [x1]",
+      "patch_asm": "mov w3, #0"
+    },
+    {
+      "name": "R2Y_MediumEdge_OFF",
+      "group": "sharp",
+      "va": "0x11d3da640",
+      "file_off": "0x10a4640",
+      "site_va": "0x11d3da644",
+      "hi_half": true,
+      "orig_qword": "0x3940002638646862",
+      "patch_qword": "0x5280000638646862",
+      "orig_asm": "ldrb w6, [x1]",
+      "patch_asm": "mov w6, #0"
+    },
+    {
+      "name": "R2Y_LowEdge_OFF",
+      "group": "sharp",
+      "va": "0x11d3dae50",
+      "file_off": "0x10a4e50",
+      "site_va": "0x11d3dae54",
+      "hi_half": true,
+      "orig_qword": "0x3940002638646862",
+      "patch_qword": "0x5280000638646862",
+      "orig_asm": "ldrb w6, [x1]",
+      "patch_asm": "mov w6, #0"
+    },
+    {
+      "name": "R2Y_EdgeBlend_OFF",
+      "group": "sharp",
+      "va": "0x11d3db9e8",
+      "file_off": "0x10a59e8",
+      "site_va": "0x11d3db9e8",
+      "hi_half": false,
+      "orig_qword": "0x79400423B9310003",
+      "patch_qword": "0x79400423B931001F",
+      "orig_asm": "str w3, [x0, #0x3100]",
+      "patch_asm": "str wzr, [x0, #0x3100]"
+    },
+    {
+      "name": "R2Y_Ynr_OFF",
+      "group": "nr2d",
+      "va": "0x11d3d9f18",
+      "file_off": "0x10a3f18",
+      "site_va": "0x11d3d9f18",
+      "hi_half": false,
+      "orig_qword": "0x79400423B92F0003",
+      "patch_qword": "0x79400423B92F001F",
+      "orig_asm": "str w3, [x0, #0x2f00]",
+      "patch_asm": "str wzr, [x0, #0x2f00]"
+    },
+    {
+      "name": "R2Y_ColorNR_OFF",
+      "group": "nr2d",
+      "va": "0x11d3dbef8",
+      "file_off": "0x10a5ef8",
+      "site_va": "0x11d3dbefc",
+      "hi_half": true,
+      "orig_qword": "0xB93214028B000060",
+      "patch_qword": "0xB932141F8B000060",
+      "orig_asm": "str w2, [x0, #0x3214]",
+      "patch_asm": "str wzr, [x0, #0x3214]"
+    },
+    {
+      "name": "CNR_OTF_Y_OFF",
+      "group": "nr2d",
+      "va": "0x11d3855c8",
+      "file_off": "0x104f5c8",
+      "site_va": "0x11d3855cc",
+      "hi_half": true,
+      "orig_qword": "0xB9400023B96D0002",
+      "patch_qword": "0x52800003B96D0002",
+      "orig_asm": "ldr w3, [x1]",
+      "patch_asm": "mov w3, #0"
+    },
+    {
+      "name": "3DNR_AlphaSel_Fix",
+      "group": "nr3d",
+      "va": "0x11d37ba20",
+      "file_off": "0x1045a20",
+      "site_va": "0x11d37ba24",
+      "hi_half": true,
+      "orig_qword": "0x3940002354000248",
+      "patch_qword": "0x5280002354000248",
+      "orig_asm": "ldrb w3, [x1]",
+      "patch_asm": "mov w3, #1"
+    },
+    {
+      "name": "3DNR_AlphaVal_Zero",
+      "group": "nr3d",
+      "va": "0x11d37ba58",
+      "file_off": "0x1045a58",
+      "site_va": "0x11d37ba58",
+      "hi_half": false,
+      "orig_qword": "0x52800000B9078402",
+      "patch_qword": "0x52800000B907841F",
+      "orig_asm": "str w2, [x0, #0x784]",
+      "patch_asm": "str wzr, [x0, #0x784]"
+    },
+    {
+      "name": "3DNR_AlphaMax_B1",
+      "group": "nr3dmax",
+      "va": "0x11d37ba40",
+      "file_off": "0x1045a40",
+      "site_va": "0x11d37ba40",
+      "hi_half": false,
+      "orig_qword": "0x33001C6239400423",
+      "patch_qword": "0x33001C6252801FE3",
+      "orig_asm": "ldrb w3, [x1, #1]",
+      "patch_asm": "mov w3, #0xff"
+    },
+    {
+      "name": "3DNR_AlphaMax_B2",
+      "group": "nr3dmax",
+      "va": "0x11d37ba48",
+      "file_off": "0x1045a48",
+      "site_va": "0x11d37ba48",
+      "hi_half": false,
+      "orig_qword": "0x33181C6239400823",
+      "patch_qword": "0x33181C6252801FE3",
+      "orig_asm": "ldrb w3, [x1, #2]",
+      "patch_asm": "mov w3, #0xff"
+    },
+    {
+      "name": "3DNR_AlphaMax_B3",
+      "group": "nr3dmax",
+      "va": "0x11d37ba50",
+      "file_off": "0x1045a50",
+      "site_va": "0x11d37ba50",
+      "hi_half": false,
+      "orig_qword": "0x33101C2239400C21",
+      "patch_qword": "0x33101C2252801FE1",
+      "orig_asm": "ldrb w1, [x1, #3]",
+      "patch_asm": "mov w1, #0xff"
+    }
+  ]
+}

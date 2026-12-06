@@ -1,0 +1,43 @@
+name: 问题反馈 / Bug report
+description: 报告 0% NR 解锁器的运行问题
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "请勿粘贴序列号、完整固件或任何私人信息。附日志时请先删除本机路径与用户名。"
+  - type: input
+    id: camera
+    attributes:
+      label: 相机型号与固件版本
+      placeholder: "DC-S9 / FW 0210"
+    validations:
+      required: true
+  - type: dropdown
+    id: entry
+    attributes:
+      label: 使用的入口
+      options:
+        - 批处理一键向导
+        - 本地网页激活器
+        - 命令行 tools/mlnr0.py
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象与预期
+      description: 发生什么、你期望什么；含报错原文。
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 日志 / 状态输出（已脱敏）
+      render: text
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: 安全确认
+      options:
+        - label: 我已确认测试前补丁状态为 STOCK，测试后可 uninstall/断电复原
