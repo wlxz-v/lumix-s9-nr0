@@ -58,6 +58,9 @@ python tools/mlnr0.py --port COM3 status
 # 3) 安装 allmax 复合档（RAM-only）
 python tools/mlnr0.py --port COM3 --profile allmax install
 
+# 3b) 需要长时间保持：守护模式（3 秒轮询，自动补回被相机重载的 3DNR 站点）
+python tools/mlnr0.py --port COM3 --profile allmax watch
+
 # 4) 录制后彻底复原（或直接断电）
 python tools/mlnr0.py --port COM3 --profile allmax uninstall
 ```
@@ -122,6 +125,9 @@ lumix-s9-nr0/
 - **无固件时自检显示 STATIC PASS**：属正常——只做了补丁表静态校验；想要“12/12 逐字节”完整校验，按 `firmware/README.md` 放好固件或用 `P06_PATH` 指向（大小 36,127,440B、MD5 `048533a331de577fac2bbc2210198a17`）。
 - **装完画面像“冻结/静止”**：说明用了旧的 `nr3d`（alpha=0=全递归平均=冻结）方向；本工具默认不含该档，请用 `allmax` / `nr3dmax`。
 - **网页打不开 / 点“扫描串口”没反应**：托管页（github.io）需要本机后端在跑。先双击 `启动网页激活器.bat` 或运行 `python tools/web_server.py`，再刷新/点“重试连接”；若后端窗口报错或端口 8765 被占用，可改 `tools/web_server.py --port 其他端口`（并把页面里 LOCAL_BASE 改成同一端口）。
+
+- **拍照片像素不全 / 完全过曝**：用的是旧版 `nr3d`（alpha=0 时域冻结），照片路径会过曝/缺像素，恢复原厂即正常。改用 `allmax`/`nr3dmax`，**拍照前先点“全部复原为原厂”**；照片降噪按 `sharp` → `nr2d` 单组逐一验证。
+- **装好一会儿又变回原厂（3DNR 组）**：相机切换模式或进入照片流水线会重载 3DNR 驱动页，把补丁重置。用 `python tools/mlnr0.py watch --profile allmax --port COMx`，或网页勾选「守护模式」，每 3 秒自动补回。
 
 ## 许可
 

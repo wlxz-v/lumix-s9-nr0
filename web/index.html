@@ -84,6 +84,8 @@ a{color:var(--blue)}
       <button class="danger" onclick="uninstall()">全部复原为原厂</button>
     </div>
     <p class="dim" style="margin:10px 0 0">安装：逐条 preflight 校验原厂字节 → 写 qword → 回读校验。录制请用相机实体录制键。</p>
+    <p class="note" style="margin:8px 0 0">照片/切换模式注意：3DNR 组（nr3d/nr3dmax）改的是 ISP 3DNR 驱动代码页，相机在进入照片流水线或切换模式时会重新加载该页，导致补丁被重置为原厂；实测照片路径会出现像素不全/过曝。<b>拍照片前请点“全部复原为原厂”</b>，需要照片降噪/锐化时按 sharp → nr2d 单组逐一验证。</p>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="guard" onchange="toggleGuard(this)"> 守护模式：每 3 秒检查，被相机重置后自动补回（实验性；拍照前请关闭并全部复原）</label>
   </div>
 
   <div class="card">
@@ -242,6 +244,27 @@ function uninstall(){
     else{log("复原失败: "+(r.error||""));}
   }).catch(function(e){log("复原失败: "+e.message);});
 }
+
+var guardTimer=null;
+function toggleGuard(el){
+  if(el.checked){
+    if(!guard()){ el.checked=false; return; }
+    if(!port()){ log("守护模式：请先选择串口"); el.checked=false; return; }
+    startGuard();
+  } else { stopGuard(); }
+}
+function startGuard(){
+  stopGuard();
+  var pf=document.getElementById("profile").value;
+  guardTimer=setInterval(function(){
+    var p=port(); if(!p) return;
+    api("POST","/api/reapply",{port:p,profile:pf}).then(function(r){
+      if(r && r.ok && r.reapplied && r.reapplied.length) log("守护补回: "+r.reapplied.join(", "));
+    }).catch(function(){});
+  },3000);
+  log("守护已开启（profile="+pf+"）：每 3 秒检查并补回被相机重置的补丁。");
+}
+function stopGuard(){ if(guardTimer){ clearInterval(guardTimer); guardTimer=null; log("守护已关闭。"); } }
 
 initProfiles();
 probeBackend(true).then(function(k){ if(k && IS_LOCAL) scan(); });

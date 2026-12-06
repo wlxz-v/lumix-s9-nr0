@@ -11,6 +11,7 @@ r"""web_server.py — 0% NR 本地 Web 激活器后端（严格绑定 127.0.0.1�
   GET  /api/status?port=COMx     12 处补丁状态
   POST /api/install              {port, profile}
   POST /api/uninstall            {port, profile}
+  POST /api/reapply              {port, profile}  守护：补回被相机重置的站点
   POST /api/enable_serial        冷机服务模式(04DA:2370) RAM 9340=1 开启串口
 """
 import argparse
@@ -60,7 +61,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         if u.path == "/api/ping":
-            self._json({"ok": True, "app": "nr0-web", "version": "1.0.1", "bind": "127.0.0.1"}); return
+            self._json({"ok": True, "app": "nr0-web", "version": "1.0.2", "bind": "127.0.0.1"}); return
         if u.path == "/api/selftest":
             self._json(A.selftest()); return
         if u.path == "/api/ports":
@@ -80,7 +81,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        if self.path not in ("/api/install", "/api/uninstall", "/api/enable_serial"):
+        if self.path not in ("/api/install", "/api/uninstall", "/api/reapply", "/api/enable_serial"):
             self._json({"ok": False, "error": "unknown endpoint"}, 404); return
         n = int(self.headers.get("Content-Length", "0") or 0)
         raw = self.rfile.read(n) if n else b"{}"
@@ -96,6 +97,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self._json({"ok": False, "error": "missing port"}, 400); return
             if self.path == "/api/install":
                 self._json(A.install(port, profile))
+            elif self.path == "/api/reapply":
+                self._json(A.reapply(port, profile))
             else:
                 self._json(A.uninstall(port, profile))
         except Exception as e:

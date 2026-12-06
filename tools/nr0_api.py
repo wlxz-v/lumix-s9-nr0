@@ -83,6 +83,8 @@ def status(port):
 def install(port, profile):
     if profile not in M.PROFILES:
         raise ValueError("unknown profile: %s" % profile)
+    if profile in getattr(M, "LEGACY_PROFILES", set()):
+        raise ValueError("profile '%s' 属旧版 alpha=0（照片会过曝/缺像素），已禁用；请用 allmax / nr3dmax" % profile)
     targets = M._select(profile)
     c, _p = mp._open_console(port)
     log = []
@@ -112,9 +114,34 @@ def install(port, profile):
         c.close()
 
 
+
+def reapply(port, profile):
+    """守护用：把被相机重置回原厂的站点立即补回；返回本次补回的名单。"""
+    if profile not in M.PROFILES:
+        raise ValueError("unknown profile: %s" % profile)
+    if profile in getattr(M, "LEGACY_PROFILES", set()):
+        raise ValueError("profile '%s' 属旧版 alpha=0，已禁用" % profile)
+    targets = M._select(profile)
+    c, _p = mp._open_console(port)
+    fixed = []
+    try:
+        M._check_camera(c, port)
+        for name, grp, qva, hi, orig, pat, oa, pa in targets:
+            cur = _dqq(c, qva)
+            if cur == orig:
+                mp._eq_bytes(c, qva, struct.pack("<Q", pat))
+                if _dqq(c, qva) == pat:
+                    fixed.append(name)
+        return {"ok": True, "port": port, "profile": profile, "reapplied": fixed}
+    finally:
+        c.close()
+
+
 def uninstall(port, profile):
     if profile not in M.PROFILES:
         raise ValueError("unknown profile: %s" % profile)
+    if profile in getattr(M, "LEGACY_PROFILES", set()):
+        raise ValueError("profile '%s' 属旧版 alpha=0，已禁用" % profile)
     targets = M._select(profile)
     c, _p = mp._open_console(port)
     log = []

@@ -24,7 +24,8 @@
   python 10_工具_CODE/mlnr0.py selftest
   python 10_工具_CODE/mlnr0.py status [--port COM3]
   python 10_工具_CODE/mlnr0.py install [--profile all|sharp|nr2d|nr3d|r2y] [--port COM3]
-  python 10_工具_CODE/mlnr0.py uninstall [--profile all|sharp|nr2d|nr3d|r2y] [--port COM3]
+  python 10_工具_CODE/mlnr0.py uninstall [--profile allmax|sharp|nr2d|r2y|nr3dmax] [--port COM3]
+  python 10_工具_CODE/mlnr0.py watch     [--profile allmax] [--port COM3] [--interval 0.5] [--seconds 0]
 """
 import argparse
 import os
@@ -111,6 +112,9 @@ PATCHES = [
         "ldrb w1, [x1, #3]", "mov w1, #0xff",
     ),
 ]
+
+# 旧版 alpha=0 组（反向：画面冻结/最大时域降噪，且照片路径会过曝/缺像素），仅保留复现，默认拒绝安装。
+LEGACY_PROFILES = {"nr3d", "all"}
 
 PROFILES = {
     "sharp":    {"sharp"},
@@ -310,18 +314,67 @@ def cmd_uninstall(args):
     return 0
 
 
+def cmd_watch(args):
+    """持续守护：每隔 interval 秒读回所有目标，发现被相机重置回原厂就立即重打。
+
+    相机在切换拍摄模式 / 进入照片流水线时会重新初始化 3DNR 驱动代码页，
+    把 0x11D37BA20 / 0x11D37BA58（以及同页其它站点）恢复成原厂字节，
+    因此一次性写入无法长期保持；本命令用串口轮询做“自动补回”。
+    """
+    import time
+    targets = _select(args.profile)
+    c, port = mp._open_console(args.port)
+    reapply = 0
+    checks = 0
+    try:
+        _check_camera(c, port)
+        print("[watch] %s profile=%s targets=%d interval=%ss (Ctrl+C 停止)" % (port, args.profile, len(targets), args.interval))
+        while True:
+            checks += 1
+            for name, grp, qva, hi, orig_q, pat_q, _, _ in targets:
+                cur = struct.unpack("<Q", mp._dq_bytes(c, qva, 8))[0]
+                if cur == pat_q:
+                    continue
+                if cur == orig_q:
+                    mp._eq_bytes(c, qva, struct.pack("<Q", pat_q))
+                    rb = struct.unpack("<Q", mp._dq_bytes(c, qva, 8))[0]
+                    ok = (rb == pat_q)
+                    print("[%s] REAPPLY %-20s @ 0x%x -> %s" % (time.strftime("%H:%M:%S"), name, qva, "OK" if ok else "FAIL"))
+                    if ok:
+                        reapply += 1
+                else:
+                    print("[%s] WARN %s @ 0x%x 当前 0x%016x 非原厂/非补丁，跳过" % (time.strftime("%H:%M:%S"), name, qva, cur))
+            if args.seconds and checks * args.interval >= args.seconds:
+                break
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        print("\n[watch] 已停止。")
+    finally:
+        c.close()
+    print("[watch] 检查 %d 轮，自动补回 %d 处。" % (checks, reapply))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="DC-S9 FW0210 ISP 0% NR & 0% Sharpening RAM patch")
-    ap.add_argument("cmd", choices=["selftest", "status", "install", "uninstall"])
+    ap.add_argument("cmd", choices=["selftest", "status", "install", "uninstall", "watch"])
     ap.add_argument("--profile", default="all", choices=sorted(PROFILES.keys()),
                     help="Patch subset: sharp | nr2d | nr3d | r2y (sharp+nr2d) | all (default)")
     ap.add_argument("--port", default=None)
+    ap.add_argument("--interval", type=float, default=0.5, help="watch 轮询间隔秒（默认 0.5）")
+    ap.add_argument("--seconds", type=float, default=0, help="watch 运行秒数，0=直到 Ctrl+C")
+    ap.add_argument("--allow-legacy", action="store_true", help="允许安装旧版 nr3d/all（alpha=0，照片会过曝，仅复现）")
     a = ap.parse_args()
+    if a.cmd in ("install", "uninstall", "watch") and a.profile in LEGACY_PROFILES and not a.allow_legacy:
+        print("[拒绝] profile='%s' 属于旧版 alpha=0 组（反向：画面冻结/最大时域降噪；照片路径会造成像素不全/过曝），已禁用。" % a.profile)
+        print("       0%% 降噪请用 nr3dmax / allmax；确需复现请加 --allow-legacy。")
+        return 2
     return {
         "selftest": cmd_selftest,
         "status": cmd_status,
         "install": cmd_install,
         "uninstall": cmd_uninstall,
+        "watch": cmd_watch,
     }[a.cmd](a) or 0
 
 
